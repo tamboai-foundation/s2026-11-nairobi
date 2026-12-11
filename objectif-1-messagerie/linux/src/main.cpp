@@ -13,18 +13,21 @@ int main(int argc, char *argv[])
     app.setWindowIcon(QIcon(":/ngoma.png"));
     QQuickStyle::setStyle("Basic");
 
-    // ViewModel d'exemple, utilisable en QML : import models 1.0
-    qmlRegisterType<NoteViewModel>("models", 1, 0, "NoteViewModel");
+    qmlRegisterType<UtilisateurViewModel>("models", 1, 0, "UtilisateurViewModel");
+    qmlRegisterType<ConversationViewModel>("models", 1, 0, "ConversationViewModel");
+    qmlRegisterType<MessageViewModel>("models", 1, 0, "MessageViewModel");
 
     QQmlApplicationEngine engine;
     QObject::connect(
         &engine,
         &QQmlApplicationEngine::objectCreationFailed,
         &app,
-        []() { QCoreApplication::exit(-1); },
+        []()
+        { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
 
     engine.loadFromModule("ai.tambo.foundation.ngoma", "Main");
 
     return app.exec();
 }
+
