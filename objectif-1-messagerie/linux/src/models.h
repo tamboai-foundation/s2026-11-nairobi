@@ -1,11 +1,22 @@
 #ifndef MODELS_H
 #define MODELS_H
 
-#include <QObject>
+#include <QString>
 
 #include <model/TModel.hpp>
 
-class Utilisateur : public TModel<Utilisateur>
+template<typename Model>
+class NgomaModel : public TModel<Model>
+{
+public:
+    Tclass *clazz3() override
+    {
+        // Le SDK utilise cette description pour nommer la table référencée par un ModelField.
+        return &Tob::clazz3()->package("ngoma.models");
+    }
+};
+
+class Utilisateur : public NgomaModel<Utilisateur>
 {
     TM_SCHEMA(Utilisateur, "ngoma.models",
               TF(name), TF(identifier), TF(bio), TF(joinedAt), TF(deleted))
@@ -17,7 +28,7 @@ class Utilisateur : public TModel<Utilisateur>
     BoolField deleted = init<BoolField>().defaults(false);
 };
 
-class Conversation : public TModel<Conversation>
+class Conversation : public NgomaModel<Conversation>
 {
     TM_SCHEMA(Conversation, "ngoma.models",
               TF(title), TF(participants), TF(pinned), TF(muted), TF(archived), TF(updatedAt))
@@ -30,7 +41,7 @@ class Conversation : public TModel<Conversation>
     TimeField updatedAt = init<TimeField>().format(TF::DATE_TIME);
 };
 
-class Message : public TModel<Message>
+class Message : public NgomaModel<Message>
 {
     TM_SCHEMA(Message, "ngoma.models",
               TF(conversation), TF(author), TF(text), TF(replyTo), TF(sentAt), TF(edited), TF(deleted))
@@ -44,7 +55,6 @@ class Message : public TModel<Message>
     BoolField deleted = init<BoolField>().defaults(false);
 };
 
-// Incrémenter pour repartir d'une base vide.
 constexpr int NGOMA_DB_VERSION = 2;
 
 void initTModeler();
