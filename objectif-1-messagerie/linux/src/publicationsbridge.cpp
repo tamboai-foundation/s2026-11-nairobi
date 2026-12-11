@@ -210,6 +210,34 @@ bool PublicationsBridge::removePost(int id)
     return saved();
 }
 
+bool PublicationsBridge::addComment(int postId, const QString &text, int parentId)
+{
+    auto post = Publication::tms.get(postId);
+    auto author = Utilisateur::tms.get(m_currentUserId);
+    const QString body = text.trimmed();
+    if (!post.isCreated() || !activeUser(author) || body.isEmpty())
+        return fail(tr("Impossible d’ajouter ce commentaire."));
+
+    Commentaire comment;
+    if (parentId != 0) {
+        auto parent = Commentaire::tms.get(parentId);
+        if (!parent.isCreated() || parent.supprime.get() || parent.publication.ref() != postId)
+            return fail(tr("Ce commentaire n’est plus disponible pour une réponse."));
+
+        // Le panneau présente un seul niveau de réponses par discussion.
+        if (!parent.parent.empty())
+            parent = Commentaire::tms.get(parent.parent.ref());
+        comment.parent = parent;
+    }
+    comment.publication = post;
+    comment.auteur = author;
+    comment.texte = sqliteText(body);
+    comment.datePublication.setValue(currentTimestamp());
+    if (comment.create() <= 0)
+        return fail(tr("Impossible d’enregistrer le commentaire."));
+    return saved();
+}
+
 void PublicationsBridge::reload()
 {
     QHash<int, QString> names;

@@ -32,6 +32,7 @@ public:
     Q_INVOKABLE bool publish(const QString &caption, const QUrl &media);
     Q_INVOKABLE bool editPost(int id, const QString &caption);
     Q_INVOKABLE bool removePost(int id);
+    Q_INVOKABLE bool addComment(int postId, const QString &text, int parentId);
 
 signals:
     void currentUserIdChanged();
