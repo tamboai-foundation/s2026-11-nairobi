@@ -84,7 +84,13 @@ int PublicationsBridge::openDemoSession(const QString &identifier, const QString
 {
     // L'écran d'authentification de départ simule une session. Ses auteurs
     // restent distincts des futurs comptes authentifiés.
-    const auto digest = QCryptographicHash::hash(identifier.trimmed().toCaseFolded().toUtf8(),
+    const QString normalized = identifier.trimmed().toCaseFolded();
+    if (normalized.isEmpty()) {
+        setCurrentUserId(0);
+        fail(tr("Saisissez un téléphone ou une adresse e-mail."));
+        return 0;
+    }
+    const auto digest = QCryptographicHash::hash(normalized.toUtf8(),
                                                 QCryptographicHash::Sha256).toHex();
     Utilisateur author;
     const auto key = "demo:" + digest.toStdString();

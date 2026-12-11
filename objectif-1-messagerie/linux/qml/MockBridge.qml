@@ -11,6 +11,10 @@ QtObject {
     function restoreSession() { return user }
     function _openSession(name, identifier) {
         var authorId = Publications.openDemoSession(identifier, name)
+        if (!authorId) {
+            user = null
+            return null
+        }
         user = { id: me, name: name, bio: "", joinedAt: Date.now(), publicationAuthorId: authorId }
         return user
     }

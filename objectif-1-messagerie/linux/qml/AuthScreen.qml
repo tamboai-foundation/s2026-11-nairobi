@@ -36,6 +36,13 @@ Rectangle {
                 onAccepted: submit.clicked()
             }
 
+            Label {
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: Publications.error
+                color: Theme.negative
+                wrapMode: Text.Wrap
+            }
             Button {
                 id: submit
                 Layout.fillWidth: true
@@ -44,9 +51,10 @@ Rectangle {
                 contentItem: Label { text: submit.text; color: "white"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 background: Rectangle { radius: 12; color: submit.down ? Theme.brandDark : Theme.brand }
                 onClicked: {
-                    if (page.registering) MockBridge.register(nameField.text, idField.text, pwdField.text)
-                    else MockBridge.login(idField.text, pwdField.text)
-                    page.done()
+                    const user = page.registering
+                        ? MockBridge.register(nameField.text, idField.text, pwdField.text)
+                        : MockBridge.login(idField.text, pwdField.text)
+                    if (user) page.done()
                 }
             }
             Button {
@@ -56,7 +64,7 @@ Rectangle {
                 palette.buttonText: Theme.brand
                 onClicked: page.registering = !page.registering
             }
-            Label { text: "Mode démo : tout identifiant est accepté."; color: Theme.grey; font.pixelSize: 12 }
+            Label { text: "Mode démo : tout identifiant non vide est accepté."; color: Theme.grey; font.pixelSize: 12 }
         }
     }
 }
