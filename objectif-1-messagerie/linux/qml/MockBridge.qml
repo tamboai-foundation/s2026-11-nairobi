@@ -7,17 +7,23 @@ QtObject {
     id: bridge
 
     // --- Compte ---
-    property var user: null          // { id, name } ou null
+    property var user: null
     function restoreSession() { return user }
-    function login(identifier, password) {
-        user = { id: 1, name: identifier.trim() || "Moi", bio: "", joinedAt: Date.now() }
+    function _openSession(name, identifier) {
+        var authorId = Publications.openDemoSession(identifier, name)
+        user = { id: me, name: name, bio: "", joinedAt: Date.now(), publicationAuthorId: authorId }
         return user
+    }
+    function login(identifier, password) {
+        return _openSession(identifier.trim() || "Moi", identifier)
     }
     function register(name, identifier, password) {
-        user = { id: 1, name: name.trim() || "Moi", bio: "", joinedAt: Date.now() }
-        return user
+        return _openSession(name.trim() || "Moi", identifier)
     }
-    function logout() { user = null }
+    function logout() {
+        Publications.currentUserId = 0
+        user = null
+    }
 
     // --- Messagerie ---
     readonly property int me: 1
@@ -98,11 +104,11 @@ QtObject {
     readonly property var others: {
         var now = Date.now()
         return [
-            { id: 2, name: "Awa Traoré", bio: "Développeuse mobile, Bamako.", joinedAt: now - 30 * 86400000 },
-            { id: 3, name: "Kofi Mensah", bio: "Design et vidéo, Accra.", joinedAt: now - 20 * 86400000 },
-            { id: 4, name: "Fatou Diop", bio: "Étudiante en informatique, Dakar.", joinedAt: now - 12 * 86400000 },
-            { id: 5, name: "Moussa Keita", bio: "Cybersécurité.", joinedAt: now - 5 * 86400000 },
-            { id: 6, name: "Aïcha Bello", bio: "Passionnée de musique et de code.", joinedAt: now - 2 * 86400000 }
+            { id: 2, publicationAuthorId: 0, name: "Awa Traoré", bio: "Développeuse mobile, Bamako.", joinedAt: now - 30 * 86400000 },
+            { id: 3, publicationAuthorId: 0, name: "Kofi Mensah", bio: "Design et vidéo, Accra.", joinedAt: now - 20 * 86400000 },
+            { id: 4, publicationAuthorId: 0, name: "Fatou Diop", bio: "Étudiante en informatique, Dakar.", joinedAt: now - 12 * 86400000 },
+            { id: 5, publicationAuthorId: 0, name: "Moussa Keita", bio: "Cybersécurité.", joinedAt: now - 5 * 86400000 },
+            { id: 6, publicationAuthorId: 0, name: "Aïcha Bello", bio: "Passionnée de musique et de code.", joinedAt: now - 2 * 86400000 }
         ]
     }
     // Tous les utilisateurs (moi en premier), filtrés par la recherche (nom ou description)
