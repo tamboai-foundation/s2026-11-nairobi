@@ -5,9 +5,11 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QHash>
-#include <QUrl>
+#include <QMimeDatabase>
+#include <QUuid>
 
 #include <algorithm>
 #include <any>
@@ -122,6 +124,57 @@ bool PublicationsBridge::fail(const QString &message)
         emit errorChanged();
     }
     return false;
+}
+
+bool PublicationsBridge::saved()
+{
+    clearError();
+    reload();
+    return true;
+}
+
+bool PublicationsBridge::publish(const QString &caption, const QUrl &media)
+{
+    auto author = Utilisateur::tms.get(m_currentUserId);
+    if (!activeUser(author))
+        return fail(tr("Connectez-vous pour publier."));
+
+    const QString text = caption.trimmed();
+    if (text.isEmpty() && media.isEmpty())
+        return fail(tr("Ajoutez une légende, une photo ou une vidéo."));
+
+    QString fileName;
+    QString mediaType;
+    if (!media.isEmpty()) {
+        const QFileInfo source(media.toLocalFile());
+        if (!media.isLocalFile() || !source.isFile() || !source.isReadable())
+            return fail(tr("Le fichier sélectionné est inaccessible."));
+
+        const QMimeType mime = QMimeDatabase().mimeTypeForFile(source, QMimeDatabase::MatchContent);
+        if (mime.name().startsWith("image/"))
+            mediaType = "image";
+        else if (mime.name().startsWith("video/"))
+            mediaType = "video";
+        else
+            return fail(tr("Choisissez une photo ou une vidéo."));
+
+        fileName = QUuid::createUuid().toString(QUuid::WithoutBraces) + "." + mime.preferredSuffix();
+        if (!QDir().mkpath(publicationMediaDirectory()) || !QFile::copy(source.filePath(), mediaPath(fileName)))
+            return fail(tr("Impossible d’enregistrer le média de la publication."));
+    }
+
+    Publication post;
+    post.auteur = author;
+    post.legende = sqliteText(text);
+    post.fichier = fileName.toStdString();
+    post.typeMedia = mediaType.toStdString();
+    post.datePublication.setValue(currentTimestamp());
+    if (post.create() <= 0) {
+        if (!fileName.isEmpty())
+            QFile::remove(mediaPath(fileName));
+        return fail(tr("Impossible d’enregistrer la publication."));
+    }
+    return saved();
 }
 
 void PublicationsBridge::reload()

@@ -2,6 +2,7 @@
 #define PUBLICATIONSBRIDGE_H
 
 #include <QObject>
+#include <QUrl>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
@@ -26,6 +27,7 @@ public:
 
     Q_INVOKABLE int openDemoSession(const QString &identifier, const QString &name);
     Q_INVOKABLE void clearError();
+    Q_INVOKABLE bool publish(const QString &caption, const QUrl &media);
 
 signals:
     void currentUserIdChanged();
@@ -34,6 +36,7 @@ signals:
 
 private:
     bool fail(const QString &message);
+    bool saved();
     void reload();
 
     int m_currentUserId = 0;
