@@ -55,6 +55,19 @@ class Message : public NgomaModel<Message>
     BoolField deleted = init<BoolField>().defaults(false);
 };
 
+class Publication : public NgomaModel<Publication>
+{
+    TM_SCHEMA(Publication, "ngoma.models",
+              TF(auteur), TF(legende), TF(fichier), TF(typeMedia), TF(datePublication), TF(modifiee))
+
+    ModelField<Utilisateur> auteur = init<ModelField<Utilisateur>>().notNull().onDelete(TF::CASCADE);
+    TextField legende;
+    TextField fichier;
+    TextField typeMedia;
+    TimeField datePublication = init<TimeField>().format(TF::DATE_TIME);
+    BoolField modifiee = init<BoolField>().defaults(false);
+};
+
 constexpr int NGOMA_DB_VERSION = 2;
 
 void initTModeler();

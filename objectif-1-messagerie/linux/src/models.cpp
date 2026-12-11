@@ -7,6 +7,7 @@
 TM_MANAGER(Utilisateur)
 TM_MANAGER(Conversation)
 TM_MANAGER(Message)
+TM_MANAGER(Publication)
 
 void initTModeler()
 {
