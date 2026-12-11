@@ -4,14 +4,40 @@
 
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
+#include <QHash>
+#include <QUrl>
 
 #include <algorithm>
+#include <any>
+#include <functional>
+#include <utility>
 
 namespace {
 
 bool activeUser(Utilisateur &user)
 {
     return user.isCreated() && !user.isNull() && !user.deleted.get();
+}
+
+QString mediaPath(const QString &name)
+{
+    if (name.isEmpty() || name == "." || name == ".." || QFileInfo(name).fileName() != name)
+        return {};
+    return QDir(publicationMediaDirectory()).filePath(name);
+}
+
+QString fieldText(const BaseField &field)
+{
+    const auto value = field.getValue();
+    const auto *text = std::any_cast<std::string>(&value);
+    return text ? QString::fromStdString(*text) : QString{};
+}
+
+qint64 timestamp(const TimeField &date)
+{
+    return QDateTime::fromString(fieldText(date), Qt::ISODate).toMSecsSinceEpoch();
 }
 
 std::string currentTimestamp()
@@ -32,6 +58,7 @@ std::string sqliteText(QString text)
 PublicationsBridge::PublicationsBridge(QObject *parent)
     : QObject(parent)
 {
+    reload();
 }
 
 void PublicationsBridge::setCurrentUserId(int id)
@@ -47,6 +74,7 @@ void PublicationsBridge::setCurrentUserId(int id)
         emit currentUserIdChanged();
     }
     clearError();
+    reload();
 }
 
 int PublicationsBridge::openDemoSession(const QString &identifier, const QString &name)
@@ -94,4 +122,37 @@ bool PublicationsBridge::fail(const QString &message)
         emit errorChanged();
     }
     return false;
+}
+
+void PublicationsBridge::reload()
+{
+    QHash<int, QString> names;
+    for (auto &user : Utilisateur::tms.all()) {
+        if (activeUser(user))
+            names.insert(user.key().get(), fieldText(user.name));
+    }
+    const QString unknownAuthor = tr("Utilisateur");
+
+    QVariantList posts;
+    auto storedPosts = Publication::tms.all();
+    std::ranges::sort(storedPosts, std::greater{}, [](const Publication &post) { return post.key().get(); });
+    for (auto &post : storedPosts) {
+        const int id = post.key().get();
+        const QString path = mediaPath(fieldText(post.fichier));
+        posts.append(QVariantMap{
+            {"id", id},
+            {"authorId", post.auteur.ref()},
+            {"authorName", names.value(post.auteur.ref(), unknownAuthor)},
+            {"caption", fieldText(post.legende)},
+            {"mediaPath", path.isEmpty() ? QString{} : QUrl::fromLocalFile(path).toString()},
+            {"mediaType", fieldText(post.typeMedia)},
+            {"time", timestamp(post.datePublication)},
+            {"edited", post.modifiee.get()},
+        });
+    }
+
+    if (m_posts != posts) {
+        m_posts = std::move(posts);
+        emit postsChanged();
+    }
 }

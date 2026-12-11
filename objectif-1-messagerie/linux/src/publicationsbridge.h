@@ -2,6 +2,7 @@
 #define PUBLICATIONSBRIDGE_H
 
 #include <QObject>
+#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
 
@@ -12,6 +13,7 @@ class PublicationsBridge final : public QObject
     QML_SINGLETON
 
     Q_PROPERTY(int currentUserId READ currentUserId WRITE setCurrentUserId NOTIFY currentUserIdChanged)
+    Q_PROPERTY(QVariantList posts READ posts NOTIFY postsChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
 public:
@@ -19,6 +21,7 @@ public:
 
     int currentUserId() const { return m_currentUserId; }
     void setCurrentUserId(int id);
+    QVariantList posts() const { return m_posts; }
     QString error() const { return m_error; }
 
     Q_INVOKABLE int openDemoSession(const QString &identifier, const QString &name);
@@ -26,12 +29,15 @@ public:
 
 signals:
     void currentUserIdChanged();
+    void postsChanged();
     void errorChanged();
 
 private:
     bool fail(const QString &message);
+    void reload();
 
     int m_currentUserId = 0;
+    QVariantList m_posts;
     QString m_error;
 };
 
