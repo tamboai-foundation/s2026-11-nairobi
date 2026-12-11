@@ -95,6 +95,7 @@ class MentionJaime : public NgomaModel<MentionJaime>
 
 constexpr int NGOMA_DB_VERSION = 2;
 
+QString publicationMediaDirectory();
 void initTModeler();
 
 #endif // MODELS_H
