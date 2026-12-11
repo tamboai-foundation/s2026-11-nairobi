@@ -177,6 +177,39 @@ bool PublicationsBridge::publish(const QString &caption, const QUrl &media)
     return saved();
 }
 
+bool PublicationsBridge::editPost(int id, const QString &caption)
+{
+    auto post = Publication::tms.get(id);
+    auto author = Utilisateur::tms.get(m_currentUserId);
+    if (!post.isCreated() || !activeUser(author) || post.auteur.ref() != m_currentUserId)
+        return fail(tr("Seul l’auteur peut modifier cette publication."));
+
+    const QString text = caption.trimmed();
+    if (text.isEmpty() && fieldText(post.fichier).isEmpty())
+        return fail(tr("Ajoutez une légende à cette publication."));
+
+    post.legende = sqliteText(text);
+    post.modifiee = true;
+    if (post.update() <= 0)
+        return fail(tr("Impossible de modifier la publication."));
+    return saved();
+}
+
+bool PublicationsBridge::removePost(int id)
+{
+    auto post = Publication::tms.get(id);
+    auto author = Utilisateur::tms.get(m_currentUserId);
+    if (!post.isCreated() || !activeUser(author) || post.auteur.ref() != m_currentUserId)
+        return fail(tr("Seul l’auteur peut supprimer cette publication."));
+
+    const QString file = mediaPath(fieldText(post.fichier));
+    if (post.del() <= 0)
+        return fail(tr("Impossible de supprimer la publication."));
+    if (!file.isEmpty())
+        QFile::remove(file);
+    return saved();
+}
+
 void PublicationsBridge::reload()
 {
     QHash<int, QString> names;

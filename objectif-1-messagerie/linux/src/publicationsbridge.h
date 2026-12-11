@@ -28,6 +28,8 @@ public:
     Q_INVOKABLE int openDemoSession(const QString &identifier, const QString &name);
     Q_INVOKABLE void clearError();
     Q_INVOKABLE bool publish(const QString &caption, const QUrl &media);
+    Q_INVOKABLE bool editPost(int id, const QString &caption);
+    Q_INVOKABLE bool removePost(int id);
 
 signals:
     void currentUserIdChanged();
