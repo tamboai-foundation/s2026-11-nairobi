@@ -37,6 +37,8 @@ qt_add_qml_module(appNGoma
     SOURCES
         src/models.h
         src/models.cpp
+        src/publicationsbridge.h
+        src/publicationsbridge.cpp
         src/viewmodels.hpp
 )
 
