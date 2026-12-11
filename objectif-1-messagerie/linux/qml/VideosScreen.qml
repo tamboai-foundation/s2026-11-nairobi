@@ -19,6 +19,7 @@ Rectangle {
 
     onCommentsForChanged: {
         panel.resetForm()
+        Publications.clearError()
     }
 
     function fileName(path) {
@@ -147,6 +148,7 @@ Rectangle {
                         MenuItem {
                             text: "Modifier la légende"
                             onTriggered: {
+                                Publications.clearError()
                                 editDialog.postId = page.modelData.id
                                 editField.text = page.modelData.caption
                                 editDialog.open()
@@ -191,11 +193,23 @@ Rectangle {
             palette.button: Theme.brand
             palette.buttonText: "white"
             onClicked: {
+                Publications.clearError()
                 publishCaption.text = ""
                 publishDialog.mediaPath = ""
                 publishDialog.open()
             }
         }
+    }
+
+    Label {
+        anchors.top: parent.top
+        anchors.topMargin: 60
+        anchors.horizontalCenter: parent.horizontalCenter
+        padding: 8
+        visible: text !== "" && !videos.commentedPost && !publishDialog.visible && !editDialog.visible
+        background: Rectangle { color: Theme.negative; radius: 6 }
+        color: "white"
+        text: Publications.error
     }
 
     // Commentaires et réponses
@@ -300,6 +314,15 @@ Rectangle {
                         Button { flat: true; text: "Annuler"; onClicked: panel.resetForm() }
                     }
                 }
+                Label {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 12
+                    Layout.rightMargin: 12
+                    visible: text !== ""
+                    wrapMode: Text.Wrap
+                    color: Theme.negative
+                    text: Publications.error
+                }
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.margins: 12
@@ -334,6 +357,13 @@ Rectangle {
                 onClicked: videoFile.open()
             }
             TextField { id: publishCaption; Layout.fillWidth: true; placeholderText: "Légende" }
+            Label {
+                Layout.fillWidth: true
+                visible: text !== ""
+                wrapMode: Text.Wrap
+                color: Theme.negative
+                text: Publications.error
+            }
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 Button { flat: true; text: "Annuler"; onClicked: publishDialog.close() }
@@ -364,6 +394,13 @@ Rectangle {
             spacing: 12
             Label { text: "Modifier la légende"; font.pixelSize: 20; font.bold: true }
             TextField { id: editField; Layout.fillWidth: true }
+            Label {
+                Layout.fillWidth: true
+                visible: text !== ""
+                wrapMode: Text.Wrap
+                color: Theme.negative
+                text: Publications.error
+            }
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 Button { flat: true; text: "Annuler"; onClicked: editDialog.close() }
