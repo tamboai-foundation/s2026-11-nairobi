@@ -4,7 +4,6 @@
 #include <QStandardPaths>
 #include <string>
 
-TM_MANAGER(Note)
 TM_MANAGER(Utilisateur)
 TM_MANAGER(Conversation)
 TM_MANAGER(Message)
