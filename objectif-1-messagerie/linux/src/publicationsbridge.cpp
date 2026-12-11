@@ -238,6 +238,40 @@ bool PublicationsBridge::addComment(int postId, const QString &text, int parentI
     return saved();
 }
 
+bool PublicationsBridge::editComment(int id, const QString &text)
+{
+    auto comment = Commentaire::tms.get(id);
+    auto author = Utilisateur::tms.get(m_currentUserId);
+    if (!comment.isCreated() || comment.supprime.get() || !activeUser(author)
+        || comment.auteur.ref() != m_currentUserId) {
+        return fail(tr("Seul l’auteur peut modifier ce commentaire."));
+    }
+    const QString body = text.trimmed();
+    if (body.isEmpty())
+        return fail(tr("Saisissez un commentaire."));
+
+    comment.texte = sqliteText(body);
+    comment.modifie = true;
+    if (comment.update() <= 0)
+        return fail(tr("Impossible de modifier le commentaire."));
+    return saved();
+}
+
+bool PublicationsBridge::removeComment(int id)
+{
+    auto comment = Commentaire::tms.get(id);
+    auto author = Utilisateur::tms.get(m_currentUserId);
+    if (!comment.isCreated() || comment.supprime.get() || !activeUser(author)
+        || comment.auteur.ref() != m_currentUserId) {
+        return fail(tr("Seul l’auteur peut supprimer ce commentaire."));
+    }
+    comment.texte = std::string{};
+    comment.supprime = true;
+    if (comment.update() <= 0)
+        return fail(tr("Impossible de supprimer le commentaire."));
+    return saved();
+}
+
 void PublicationsBridge::reload()
 {
     QHash<int, QString> names;
