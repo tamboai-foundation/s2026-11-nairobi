@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.24)
 
 project(NGoma VERSION 0.1 LANGUAGES CXX)
 
@@ -46,8 +46,9 @@ include(FetchContent)
 FetchContent_Declare(
     TModeler
     GIT_REPOSITORY https://github.com/TTT-GH/TModeler.git
-    GIT_TAG main
+    GIT_TAG 9dd666abba67eddc68a253a97ce5ee4a063485b4
     SOURCE_SUBDIR cpp
+    PATCH_COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/TModelerReadMetadata.cmake"
 )
 FetchContent_MakeAvailable(TModeler)
 
@@ -56,6 +57,10 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/nlohmann/json.git
     GIT_TAG v3.11.2
 )
+# Cette version de nlohmann_json déclare une version minimale antérieure à CMake 3.5.
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.0" AND NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
+endif()
 FetchContent_MakeAvailable(nlohmann_json)
 
 qt_add_resources(appNGoma "icon" PREFIX "/" FILES ngoma.png)
