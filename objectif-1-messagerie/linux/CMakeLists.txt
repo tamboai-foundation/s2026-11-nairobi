@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.24)
 
 project(NGoma VERSION 0.1 LANGUAGES CXX)
 
@@ -13,7 +13,7 @@ qt_add_executable(appNGoma
     src/main.cpp
 )
 
-# Singletons QML : Theme (charte rouge) et MockBridge (mock du pont UI <-> TModeler)
+# Singletons QML pour la charte et la session de démonstration.
 set_source_files_properties(qml/Theme.qml qml/MockBridge.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(appNGoma
@@ -37,6 +37,8 @@ qt_add_qml_module(appNGoma
     SOURCES
         src/models.h
         src/models.cpp
+        src/publicationsbridge.h
+        src/publicationsbridge.cpp
         src/viewmodels.hpp
 )
 
@@ -46,8 +48,9 @@ include(FetchContent)
 FetchContent_Declare(
     TModeler
     GIT_REPOSITORY https://github.com/TTT-GH/TModeler.git
-    GIT_TAG main
+    GIT_TAG 9dd666abba67eddc68a253a97ce5ee4a063485b4
     SOURCE_SUBDIR cpp
+    PATCH_COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/TModelerReadMetadata.cmake"
 )
 FetchContent_MakeAvailable(TModeler)
 
@@ -56,6 +59,10 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/nlohmann/json.git
     GIT_TAG v3.11.2
 )
+# Cette version de nlohmann_json déclare une version minimale antérieure à CMake 3.5.
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.0" AND NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
+endif()
 FetchContent_MakeAvailable(nlohmann_json)
 
 qt_add_resources(appNGoma "icon" PREFIX "/" FILES ngoma.png)
@@ -83,3 +90,20 @@ install(TARGETS appNGoma
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+option(BUILD_TESTING "Compiler les tests de NGoma" OFF)
+if(BUILD_TESTING)
+    enable_testing()
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    add_executable(test_publications
+        tests/test_publications.cpp
+        src/models.cpp
+        src/publicationsbridge.cpp
+        src/publicationsbridge.h
+    )
+    target_include_directories(test_publications PRIVATE src)
+    target_link_libraries(test_publications PRIVATE
+        Qt6::Test Qt6::Qml TModeler nlohmann_json::nlohmann_json
+    )
+    add_test(NAME publications COMMAND test_publications)
+endif()

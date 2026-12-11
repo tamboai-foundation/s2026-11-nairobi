@@ -10,7 +10,9 @@ Rectangle {
 
     property bool saved: false
     readonly property var me: MockBridge.user
-    readonly property var myPosts: { MockBridge.posts; return MockBridge.userPosts(MockBridge.me) }
+    readonly property var myPosts: Publications.posts.filter(function (post) {
+        return post.authorId === Publications.currentUserId
+    })
 
     ScrollView {
         anchors.fill: parent

@@ -11,6 +11,11 @@ Rectangle {
     property string query: ""
     property int selectedId: 0
     readonly property var selectedUser: { MockBridge.user; return MockBridge.userById(selectedId) }
+    readonly property var selectedPosts: {
+        if (!selectedUser) return []
+        var authorId = selectedUser.publicationAuthorId ?? selectedUser.id
+        return Publications.posts.filter(function (post) { return post.authorId === authorId })
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -151,7 +156,7 @@ Rectangle {
                     orientation: ListView.Horizontal
                     spacing: 12
                     clip: true
-                    model: people.selectedUser ? MockBridge.userPosts(people.selectedUser.id) : []
+                    model: people.selectedPosts
                     delegate: PostMiniature { required property var modelData; post: modelData }
                 }
                 Item { Layout.fillHeight: true }
