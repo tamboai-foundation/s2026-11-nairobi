@@ -34,6 +34,18 @@ Le pont C++ vérifie que l’utilisateur connecté est l’auteur avant de modif
 
 Pour essayer avec l’authentification de démonstration, ouvre une session avec un premier identifiant et publie dans **Vidéos**. Ouvre ensuite une session avec un identifiant différent pour lire la publication, l’aimer et y répondre. En revenant avec le premier identifiant, tu retrouves la publication dans **Mes vidéos**.
 
+## Tester les publications
+
+Avec Qt Test installé, lance les commandes suivantes depuis le dossier Linux.
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target test_publications
+ctest --test-dir build --output-on-failure
+```
+
+Les tests utilisent une base temporaire. Ils vérifient le refus des identifiants vides, les droits de deux auteurs, la conservation des réponses et la suppression des interactions liées à une publication.
+
 ## TModeler
 - Les modèles et `initTModeler()` se trouvent dans `src/models.h` et `src/models.cpp`.
 - Les ViewModels de la messagerie dans `src/viewmodels.hpp` sont enregistrés dans `main.cpp` et disponibles via `import models 1.0`.
