@@ -6,6 +6,8 @@
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
+class Commentaire;
+class Publication;
 
 class PublicationsBridge final : public QObject
 {
@@ -32,9 +34,11 @@ public:
     Q_INVOKABLE bool publish(const QString &caption, const QUrl &media);
     Q_INVOKABLE bool editPost(int id, const QString &caption);
     Q_INVOKABLE bool removePost(int id);
+    Q_INVOKABLE bool toggleLike(int id);
     Q_INVOKABLE bool addComment(int postId, const QString &text, int parentId);
     Q_INVOKABLE bool editComment(int id, const QString &text);
     Q_INVOKABLE bool removeComment(int id);
+    Q_INVOKABLE bool toggleCommentLike(int id);
 
 signals:
     void currentUserIdChanged();
@@ -46,6 +50,7 @@ private:
     bool fail(const QString &message);
     bool saved();
     void reload();
+    bool toggleLike(Publication &publication, Commentaire *comment = nullptr);
 
     int m_currentUserId = 0;
     QVariantList m_posts;

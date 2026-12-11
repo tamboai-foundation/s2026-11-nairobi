@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QMimeDatabase>
+#include <QSet>
 #include <QUuid>
 
 #include <algorithm>
@@ -210,6 +211,45 @@ bool PublicationsBridge::removePost(int id)
     return saved();
 }
 
+bool PublicationsBridge::toggleLike(int id)
+{
+    auto post = Publication::tms.get(id);
+    return toggleLike(post);
+}
+
+bool PublicationsBridge::toggleCommentLike(int id)
+{
+    auto comment = Commentaire::tms.get(id);
+    if (!comment.isCreated() || comment.supprime.get())
+        return fail(tr("Ce commentaire n’est plus disponible."));
+    auto post = Publication::tms.get(comment.publication.ref());
+    return toggleLike(post, &comment);
+}
+
+bool PublicationsBridge::toggleLike(Publication &publication, Commentaire *comment)
+{
+    auto author = Utilisateur::tms.get(m_currentUserId);
+    if (!publication.isCreated() || !activeUser(author))
+        return fail(tr("Cette réaction ne peut pas être enregistrée."));
+
+    const int parentId = comment ? comment->key().get() : 0;
+    const auto key = QStringLiteral("%1:%2:%3").arg(m_currentUserId).arg(publication.key().get()).arg(parentId);
+    MentionJaime like;
+    auto matches = MentionJaime::tms.with(like).filter(like.cle == key.toStdString());
+    if (matches.empty()) {
+        like.cle = key.toStdString();
+        like.auteur = author;
+        like.publication = publication;
+        if (comment)
+            like.commentaire = *comment;
+        if (like.create() <= 0)
+            return fail(tr("Impossible d’ajouter la réaction."));
+    } else if (matches.front().del() <= 0) {
+        return fail(tr("Impossible de retirer la réaction."));
+    }
+    return saved();
+}
+
 bool PublicationsBridge::addComment(int postId, const QString &text, int parentId)
 {
     auto post = Publication::tms.get(postId);
@@ -281,6 +321,24 @@ void PublicationsBridge::reload()
     }
     const QString unknownAuthor = tr("Utilisateur");
 
+    QHash<int, int> postLikes;
+    QHash<int, int> commentLikes;
+    QSet<int> likedPosts;
+    QSet<int> likedComments;
+    for (auto &like : MentionJaime::tms.all()) {
+        if (like.commentaire.empty()) {
+            const int id = like.publication.ref();
+            ++postLikes[id];
+            if (like.auteur.ref() == m_currentUserId)
+                likedPosts.insert(id);
+        } else {
+            const int id = like.commentaire.ref();
+            ++commentLikes[id];
+            if (like.auteur.ref() == m_currentUserId)
+                likedComments.insert(id);
+        }
+    }
+
     QHash<int, int> commentCounts;
     QVariantList comments;
     auto storedComments = Commentaire::tms.all();
@@ -300,6 +358,8 @@ void PublicationsBridge::reload()
             {"time", timestamp(comment.datePublication)},
             {"edited", comment.modifie.get()},
             {"deleted", comment.supprime.get()},
+            {"likeCount", commentLikes.value(id)},
+            {"liked", likedComments.contains(id)},
         });
     }
 
@@ -318,6 +378,8 @@ void PublicationsBridge::reload()
             {"mediaType", fieldText(post.typeMedia)},
             {"time", timestamp(post.datePublication)},
             {"edited", post.modifiee.get()},
+            {"likeCount", postLikes.value(id)},
+            {"liked", likedPosts.contains(id)},
             {"commentCount", commentCounts.value(id)},
         });
     }
