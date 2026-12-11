@@ -35,11 +35,14 @@ Rectangle {
         highlightRangeMode: ListView.StrictlyEnforceRange
         boundsBehavior: Flickable.StopAtBounds
         clip: true
-        model: videos.mineOnly ? videos.ownPosts : Publications.posts
+        // Modifier les compteurs ne doit pas recréer les pages ni arrêter la vidéo.
+        readonly property var entries: videos.mineOnly ? videos.ownPosts : Publications.posts
+        model: entries.length
 
         delegate: Rectangle {
             id: page
-            required property var modelData
+            required property int index
+            readonly property var modelData: feed.entries[index]
             width: feed.width
             height: feed.height
             gradient: Gradient {
