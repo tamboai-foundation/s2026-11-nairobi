@@ -15,6 +15,7 @@ class PublicationsBridge final : public QObject
 
     Q_PROPERTY(int currentUserId READ currentUserId WRITE setCurrentUserId NOTIFY currentUserIdChanged)
     Q_PROPERTY(QVariantList posts READ posts NOTIFY postsChanged)
+    Q_PROPERTY(QVariantList comments READ comments NOTIFY commentsChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
 public:
@@ -23,6 +24,7 @@ public:
     int currentUserId() const { return m_currentUserId; }
     void setCurrentUserId(int id);
     QVariantList posts() const { return m_posts; }
+    QVariantList comments() const { return m_comments; }
     QString error() const { return m_error; }
 
     Q_INVOKABLE int openDemoSession(const QString &identifier, const QString &name);
@@ -34,6 +36,7 @@ public:
 signals:
     void currentUserIdChanged();
     void postsChanged();
+    void commentsChanged();
     void errorChanged();
 
 private:
@@ -43,6 +46,7 @@ private:
 
     int m_currentUserId = 0;
     QVariantList m_posts;
+    QVariantList m_comments;
     QString m_error;
 };
 

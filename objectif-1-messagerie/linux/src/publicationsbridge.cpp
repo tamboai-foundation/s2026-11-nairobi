@@ -219,6 +219,28 @@ void PublicationsBridge::reload()
     }
     const QString unknownAuthor = tr("Utilisateur");
 
+    QHash<int, int> commentCounts;
+    QVariantList comments;
+    auto storedComments = Commentaire::tms.all();
+    std::ranges::sort(storedComments, {}, [](const Commentaire &comment) { return comment.key().get(); });
+    for (auto &comment : storedComments) {
+        const int id = comment.key().get();
+        const int postId = comment.publication.ref();
+        if (!comment.supprime.get())
+            ++commentCounts[postId];
+        comments.append(QVariantMap{
+            {"id", id},
+            {"postId", postId},
+            {"parentId", comment.parent.empty() ? 0 : comment.parent.ref()},
+            {"authorId", comment.auteur.ref()},
+            {"authorName", names.value(comment.auteur.ref(), unknownAuthor)},
+            {"text", fieldText(comment.texte)},
+            {"time", timestamp(comment.datePublication)},
+            {"edited", comment.modifie.get()},
+            {"deleted", comment.supprime.get()},
+        });
+    }
+
     QVariantList posts;
     auto storedPosts = Publication::tms.all();
     std::ranges::sort(storedPosts, std::greater{}, [](const Publication &post) { return post.key().get(); });
@@ -234,11 +256,16 @@ void PublicationsBridge::reload()
             {"mediaType", fieldText(post.typeMedia)},
             {"time", timestamp(post.datePublication)},
             {"edited", post.modifiee.get()},
+            {"commentCount", commentCounts.value(id)},
         });
     }
 
     if (m_posts != posts) {
         m_posts = std::move(posts);
         emit postsChanged();
+    }
+    if (m_comments != comments) {
+        m_comments = std::move(comments);
+        emit commentsChanged();
     }
 }
