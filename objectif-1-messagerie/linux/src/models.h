@@ -68,6 +68,20 @@ class Publication : public NgomaModel<Publication>
     BoolField modifiee = init<BoolField>().defaults(false);
 };
 
+class Commentaire : public NgomaModel<Commentaire>
+{
+    TM_SCHEMA(Commentaire, "ngoma.models",
+              TF(publication), TF(auteur), TF(parent), TF(texte), TF(datePublication), TF(modifie), TF(supprime))
+
+    ModelField<Publication> publication = init<ModelField<Publication>>().notNull().onDelete(TF::CASCADE);
+    ModelField<Utilisateur> auteur = init<ModelField<Utilisateur>>().notNull().onDelete(TF::CASCADE);
+    ModelField<Commentaire> parent = init<ModelField<Commentaire>>().onDelete(TF::CASCADE);
+    TextField texte;
+    TimeField datePublication = init<TimeField>().format(TF::DATE_TIME);
+    BoolField modifie = init<BoolField>().defaults(false);
+    BoolField supprime = init<BoolField>().defaults(false);
+};
+
 constexpr int NGOMA_DB_VERSION = 2;
 
 void initTModeler();
