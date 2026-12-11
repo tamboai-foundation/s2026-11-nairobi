@@ -29,8 +29,9 @@ Rectangle {
             color: "white"
             font.pixelSize: 12
             font.bold: true
-            text: mini.post && mini.post.caption ? mini.post.caption : "Vidéo"
+            textFormat: Text.PlainText
+            text: mini.post && mini.post.caption ? mini.post.caption : (mini.post && mini.post.mediaType === "image" ? "Photo" : "Vidéo")
         }
-        Label { color: "white"; opacity: 0.85; font.pixelSize: 12; text: "❤️ " + (mini.post ? mini.post.likes.length : 0) }
+        Label { color: "white"; opacity: 0.85; font.pixelSize: 12; text: "❤️ " + (mini.post ? mini.post.likeCount : 0) }
     }
 }
