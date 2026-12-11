@@ -82,6 +82,17 @@ class Commentaire : public NgomaModel<Commentaire>
     BoolField supprime = init<BoolField>().defaults(false);
 };
 
+class MentionJaime : public NgomaModel<MentionJaime>
+{
+    TM_SCHEMA(MentionJaime, "ngoma.models", TF(auteur), TF(publication), TF(commentaire), TF(cle))
+
+    ModelField<Utilisateur> auteur = init<ModelField<Utilisateur>>().notNull().onDelete(TF::CASCADE);
+    ModelField<Publication> publication = init<ModelField<Publication>>().notNull().onDelete(TF::CASCADE);
+    ModelField<Commentaire> commentaire = init<ModelField<Commentaire>>().onDelete(TF::CASCADE);
+    // Une réaction par auteur et par cible, même si deux insertions arrivent en même temps.
+    TextField cle = init<TextField>().notNull().unique();
+};
+
 constexpr int NGOMA_DB_VERSION = 2;
 
 void initTModeler();

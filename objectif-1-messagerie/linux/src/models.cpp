@@ -9,6 +9,7 @@ TM_MANAGER(Conversation)
 TM_MANAGER(Message)
 TM_MANAGER(Publication)
 TM_MANAGER(Commentaire)
+TM_MANAGER(MentionJaime)
 
 void initTModeler()
 {
