@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Dialogs
+import QtMultimedia
 
 Rectangle {
     id: videos
@@ -31,6 +32,7 @@ Rectangle {
         anchors.fill: parent
         orientation: ListView.Vertical
         snapMode: ListView.SnapOneItem
+        highlightRangeMode: ListView.StrictlyEnforceRange
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         model: videos.mineOnly ? videos.ownPosts : Publications.posts
@@ -57,12 +59,35 @@ Rectangle {
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                 }
-                Label {
+                Loader {
                     width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    visible: page.modelData.mediaType === "video"
-                    color: "white"
-                    text: "🎬 " + videos.fileName(page.modelData.mediaPath)
+                    height: active ? Math.min(width * 9 / 16, feed.height * 0.6) : 0
+                    active: page.modelData.mediaType === "video" && page.ListView.isCurrentItem && videos.visible
+                    sourceComponent: VideoOutput {
+                        id: videoSurface
+                        fillMode: VideoOutput.PreserveAspectFit
+
+                        MediaPlayer {
+                            id: player
+                            source: page.modelData.mediaPath
+                            videoOutput: videoSurface
+                            audioOutput: AudioOutput {}
+                        }
+
+                        Button {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            visible: player.error === MediaPlayer.NoError
+                            text: player.playing ? "Pause" : "Lire"
+                            onClicked: player.playing ? player.pause() : player.play()
+                        }
+                        Label {
+                            anchors.centerIn: parent
+                            visible: player.error !== MediaPlayer.NoError
+                            color: "white"
+                            text: "Lecture de la vidéo indisponible."
+                        }
+                    }
                 }
                 Label {
                     width: parent.width
