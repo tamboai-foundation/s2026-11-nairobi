@@ -90,3 +90,20 @@ install(TARGETS appNGoma
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+option(BUILD_TESTING "Compiler les tests de NGoma" OFF)
+if(BUILD_TESTING)
+    enable_testing()
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    add_executable(test_publications
+        tests/test_publications.cpp
+        src/models.cpp
+        src/publicationsbridge.cpp
+        src/publicationsbridge.h
+    )
+    target_include_directories(test_publications PRIVATE src)
+    target_link_libraries(test_publications PRIVATE
+        Qt6::Test Qt6::Qml TModeler nlohmann_json::nlohmann_json
+    )
+    add_test(NAME publications COMMAND test_publications)
+endif()
