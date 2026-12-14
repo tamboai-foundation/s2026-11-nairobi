@@ -55,6 +55,19 @@ class Message : public NgomaModel<Message>
     BoolField deleted = init<BoolField>().defaults(false);
 };
 
+
+
+class Reaction : public NgomaModel<Reaction>
+{
+    TM_SCHEMA(Reaction, "ngoma.models", TF(auteur), TF(message), TF(emoji), TF(cle))
+    ModelField<Utilisateur> auteur = init<ModelField<Utilisateur>>().notNull().onDelete(TF::CASCADE);
+    ModelField<Message> message = init<ModelField<Message>>().notNull().onDelete(TF::CASCADE);
+    TextField emoji;
+    // une reaction par auteur, message et emoji
+    TextField cle = init<TextField>().notNull().unique();
+};
+
+
 class Publication : public NgomaModel<Publication>
 {
     TM_SCHEMA(Publication, "ngoma.models",
@@ -93,7 +106,7 @@ class MentionJaime : public NgomaModel<MentionJaime>
     TextField cle = init<TextField>().notNull().unique();
 };
 
-constexpr int NGOMA_DB_VERSION = 2;
+constexpr int NGOMA_DB_VERSION = 3;
 
 QString publicationMediaDirectory();
 void initTModeler();

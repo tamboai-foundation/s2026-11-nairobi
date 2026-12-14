@@ -10,6 +10,7 @@ TM_MANAGER(Message)
 TM_MANAGER(Publication)
 TM_MANAGER(Commentaire)
 TM_MANAGER(MentionJaime)
+TM_MANAGER(Reaction)
 
 QString publicationMediaDirectory()
 {
