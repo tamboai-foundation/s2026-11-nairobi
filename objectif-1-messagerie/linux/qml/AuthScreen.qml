@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import models 1.0
 
 Rectangle {
     id: page
@@ -36,13 +37,6 @@ Rectangle {
                 onAccepted: submit.clicked()
             }
 
-            Label {
-                Layout.fillWidth: true
-                visible: text !== ""
-                text: Publications.error
-                color: Theme.negative
-                wrapMode: Text.Wrap
-            }
             Button {
                 id: submit
                 Layout.fillWidth: true
@@ -50,11 +44,12 @@ Rectangle {
                 text: page.registering ? "S'inscrire" : "Se connecter"
                 contentItem: Label { text: submit.text; color: "white"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 background: Rectangle { radius: 12; color: submit.down ? Theme.brandDark : Theme.brand }
+                // Authentifie ou crée l'utilisateur via le pont TModeler avant d'ouvrir l'application.
                 onClicked: {
-                    const user = page.registering
-                        ? MockBridge.register(nameField.text, idField.text, pwdField.text)
-                        : MockBridge.login(idField.text, pwdField.text)
-                    if (user) page.done()
+                    var user = page.registering
+                        ? MessagingBridge.registerUser(nameField.text, idField.text)
+                        : MessagingBridge.login(idField.text)
+                    if (user.id) page.done()
                 }
             }
             Button {
@@ -64,7 +59,7 @@ Rectangle {
                 palette.buttonText: Theme.brand
                 onClicked: page.registering = !page.registering
             }
-            Label { text: "Mode démo : tout identifiant non vide est accepté."; color: Theme.grey; font.pixelSize: 12 }
+            Label { text: "Mode démo : tout identifiant est accepté."; color: Theme.grey; font.pixelSize: 12 }
         }
     }
 }

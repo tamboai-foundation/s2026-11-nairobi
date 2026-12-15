@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import models 1.0
 
 Rectangle {
     id: view
@@ -10,22 +11,33 @@ Rectangle {
     property var editing: null
     property var replyTo: null
     readonly property var conv: {
-        var list = MockBridge.conversations
+        var list = MessagingBridge.conversations
         for (var i = 0; i < list.length; i++) if (list[i].id === conversationId) return list[i]
         return null
     }
-    readonly property var messages: MockBridge.messages.filter(function (m) { return m.conversationId === conversationId })
+    // Liste réelle issue de TModeler ; elle est recalculée après chaque changement de conversation ou de message.
+    property var messages: MessagingBridge.messagesOf(conversationId)
+
+    // Les signaux du pont mettent à jour immédiatement l'affichage après envoi, modification ou suppression.
+    Connections {
+        target: MessagingBridge
+        function onMessagesChanged() { view.messages = MessagingBridge.messagesOf(view.conversationId) }
+        function onConversationsChanged() { view.messages = MessagingBridge.messagesOf(view.conversationId) }
+    }
+
+    onConversationIdChanged: messages = MessagingBridge.messagesOf(conversationId)
 
     function hour(t) { return Qt.formatTime(new Date(t), "HH:mm") }
     function byId(id) {
         for (var i = 0; i < messages.length; i++) if (messages[i].id === id) return messages[i]
         return null
     }
+    // Envoi ou modification selon l'action choisie dans le menu du message.
     function submit() {
         var text = input.text.trim()
         if (!text.length) return
-        if (editing) MockBridge.edit(editing.id, text)
-        else MockBridge.send(conversationId, text, replyTo ? replyTo.id : 0)
+        if (editing) MessagingBridge.edit(editing.id, text)
+        else MessagingBridge.send(conversationId, text, replyTo ? replyTo.id : 0)
         input.text = ""
         editing = null
         replyTo = null
@@ -48,9 +60,9 @@ Rectangle {
                 Button { flat: true; text: "⋮"; font.pixelSize: 20; onClicked: headerMenu.open()
                     Menu {
                         id: headerMenu
-                        MenuItem { text: view.conv && view.conv.pinned ? "Désépingler" : "Épingler"; onTriggered: MockBridge.setPinned(view.conversationId, !view.conv.pinned) }
-                        MenuItem { text: view.conv && view.conv.muted ? "Réactiver les notifications" : "Mettre en sourdine"; onTriggered: MockBridge.setMuted(view.conversationId, !view.conv.muted) }
-                        MenuItem { text: view.conv && view.conv.archived ? "Désarchiver" : "Archiver"; onTriggered: MockBridge.setArchived(view.conversationId, !view.conv.archived) }
+                        MenuItem { text: view.conv && view.conv.pinned ? "Désépingler" : "Épingler"; onTriggered: MessagingBridge.setPinned(view.conversationId, !view.conv.pinned) }
+                        MenuItem { text: view.conv && view.conv.muted ? "Réactiver les notifications" : "Mettre en sourdine"; onTriggered: MessagingBridge.setMuted(view.conversationId, !view.conv.muted) }
+                        MenuItem { text: view.conv && view.conv.archived ? "Désarchiver" : "Archiver"; onTriggered: MessagingBridge.setArchived(view.conversationId, !view.conv.archived) }
                     }
                 }
             }
@@ -71,7 +83,8 @@ Rectangle {
             delegate: Item {
                 id: msg
                 required property var modelData
-                readonly property bool mine: modelData.authorId === MockBridge.me
+                // Les actions Modifier et Supprimer ne sont visibles que pour l'auteur du message.
+                readonly property bool mine: MessagingBridge.isMine(modelData.authorId)
                 readonly property var quoted: modelData.replyToId ? view.byId(modelData.replyToId) : null
                 width: ListView.view.width
                 height: bubble.height + (reactions.visible ? reactions.height + 2 : 0)
@@ -126,13 +139,14 @@ Rectangle {
                                 delegate: ToolButton {
                                     required property string modelData
                                     text: modelData
-                                    onClicked: { MockBridge.react(msg.modelData.id, modelData); msgMenu.close() }
+                                    enabled: false
+                                    onClicked: msgMenu.close()
                                 }
                             }
                         }
                         MenuItem { text: "Répondre"; onTriggered: { view.editing = null; view.replyTo = msg.modelData } }
                         MenuItem { visible: msg.mine; height: visible ? implicitHeight : 0; text: "Modifier"; onTriggered: { view.replyTo = null; view.editing = msg.modelData; input.text = msg.modelData.text } }
-                        MenuItem { visible: msg.mine; height: visible ? implicitHeight : 0; text: "Supprimer"; onTriggered: MockBridge.remove(msg.modelData.id) }
+                        MenuItem { visible: msg.mine; height: visible ? implicitHeight : 0; text: "Supprimer"; onTriggered: MessagingBridge.remove(msg.modelData.id) }
                     }
                 }
 

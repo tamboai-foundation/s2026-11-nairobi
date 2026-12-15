@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import models 1.0
 
 Window {
     id: root
@@ -12,10 +13,11 @@ Window {
 
     property string phase: "splash"   // splash | auth | home
 
+    // Restaurer la session locale avant d'afficher les écrans principaux.
     Timer {
         interval: 900
         running: true
-        onTriggered: root.phase = MockBridge.restoreSession() ? "home" : "auth"
+        onTriggered: root.phase = MessagingBridge.restoreSession().id ? "home" : "auth"
     }
 
     Loader {
@@ -25,5 +27,5 @@ Window {
 
     Component { id: splash; SplashScreen {} }
     Component { id: auth; AuthScreen { onDone: root.phase = "home" } }
-    Component { id: home; AppShell { onLogout: { MockBridge.logout(); root.phase = "auth" } } }
+    Component { id: home; AppShell { onLogout: { MessagingBridge.logout(); root.phase = "auth" } } }
 }

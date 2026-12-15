@@ -11,6 +11,8 @@ Rectangle {
     property int tabIndex: 0
     // Demande d'ouverture d'une conversation avec une personne (bouton « Écrire un message » de l'écran Personnes)
     property string chatWith: ""
+    // Conserve temporairement la personne choisie pour ouvrir sa conversation réelle.
+    property int chatWithId: 0
     readonly property var tabs: [
         { label: "Messages", icon: "💬" },
         { label: "Vidéos", icon: "▶️" },
@@ -67,13 +69,15 @@ Rectangle {
 
             HomeScreen {
                 openChatWith: shell.chatWith
-                onChatOpened: shell.chatWith = ""
+                openChatWithId: shell.chatWithId
+                onChatOpened: { shell.chatWith = ""; shell.chatWithId = 0 }
                 onLogout: shell.logout()
             }
             VideosScreen {}
             PeopleScreen {
-                onWrite: function (name) {
+                onWrite: function (id, name) {
                     shell.chatWith = name
+                    shell.chatWithId = id
                     shell.tabIndex = 0
                 }
             }
