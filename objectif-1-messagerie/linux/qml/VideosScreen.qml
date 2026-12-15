@@ -133,7 +133,8 @@ Rectangle {
                         color: "white"
                         opacity: 0.7
                         font.pixelSize: 12
-                        text: MockBridge.timeAgo(page.modelData.time) + (page.modelData.edited ? " · modifié" : "")
+                        text: new Date(page.modelData.time).toLocaleString(Qt.locale(), Locale.ShortFormat)
+                              + (page.modelData.edited ? " · modifié" : "")
                     }
                 }
             }
@@ -257,16 +258,24 @@ Rectangle {
 
             property int replyTo: 0
             property int editing: 0
-            readonly property var all: Publications.comments.filter(function (comment) {
-                return comment.postId === videos.commentsFor
-            })
-            function visibleOnes() {
-                return all.filter(function (c) {
-                    return !c.deleted || all.some(function (r) { return r.parentId === c.id && !r.deleted })
-                })
+            // Les parents précèdent leurs réponses dans la liste TModeler.
+            // Grouper par discussion sans perdre la cible directe d'une réponse.
+            readonly property var threads: {
+                const roots = []
+                const byId = new Map()
+                for (const comment of Publications.comments) {
+                    if (comment.postId !== videos.commentsFor) continue
+                    const parent = byId.get(comment.parentId)
+                    const thread = parent ? parent.thread : { root: comment, replies: [] }
+                    byId.set(comment.id, { thread: thread, author: comment.authorName })
+                    if (!parent) {
+                        roots.push(thread)
+                    } else if (!comment.deleted) {
+                        thread.replies.push({ comment: comment, recipient: parent.author })
+                    }
+                }
+                return roots.filter(thread => !thread.root.deleted || thread.replies.length > 0)
             }
-            function roots() { return visibleOnes().filter(function (c) { return c.parentId === 0 }) }
-            function repliesOf(id) { return visibleOnes().filter(function (c) { return c.parentId === id }) }
             function resetForm() {
                 commentField.text = ""
                 replyTo = 0
@@ -302,26 +311,27 @@ Rectangle {
                     Layout.margins: 12
                     clip: true
                     spacing: 12
-                    model: panel.roots()
+                    model: panel.threads
                     delegate: Column {
                         id: thread
                         required property var modelData
                         width: ListView.view.width
                         spacing: 8
-                        CommentLine { width: parent.width; comment: thread.modelData; panelRef: panel; input: commentField }
+                        CommentLine { width: parent.width; comment: thread.modelData.root; panelRef: panel; input: commentField }
                         Repeater {
-                            model: panel.repliesOf(thread.modelData.id)
+                            model: thread.modelData.replies
                             delegate: CommentLine {
                                 required property var modelData
                                 x: 42
                                 width: thread.width - 42
-                                comment: modelData
+                                comment: modelData.comment
+                                replyToName: modelData.recipient
                                 panelRef: panel
                                 input: commentField
                             }
                         }
                     }
-                    Label { visible: panel.roots().length === 0; text: "Aucun commentaire. Soyez le premier !"; color: Theme.secondary }
+                    Label { visible: panel.threads.length === 0; text: "Aucun commentaire. Soyez le premier !"; color: Theme.secondary }
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
                 Rectangle {

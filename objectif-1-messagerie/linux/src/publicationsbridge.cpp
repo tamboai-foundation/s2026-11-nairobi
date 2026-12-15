@@ -270,9 +270,6 @@ bool PublicationsBridge::addComment(int postId, const QString &text, int parentI
         if (!parent.isCreated() || parent.supprime.get() || parent.publication.ref() != postId)
             return fail(tr("Ce commentaire n’est plus disponible pour une réponse."));
 
-        // Le panneau présente un seul niveau de réponses par discussion.
-        if (!parent.parent.empty())
-            parent = Commentaire::tms.get(parent.parent.ref());
         comment.parent = parent;
     }
     comment.publication = post;
