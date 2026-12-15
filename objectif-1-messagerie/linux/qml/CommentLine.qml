@@ -26,7 +26,8 @@ Item {
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: line.comment.authorName + (line.replyToName ? " → " + line.replyToName : "")
-                      + "  ·  " + MockBridge.timeAgo(line.comment.time) + (line.comment.edited ? " · modifié" : "")
+                      + "  ·  " + new Date(line.comment.time).toLocaleString(Qt.locale(), Locale.ShortFormat)
+                      + (line.comment.edited ? " · modifié" : "")
             }
             Label {
                 Layout.fillWidth: true

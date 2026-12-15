@@ -133,7 +133,8 @@ Rectangle {
                         color: "white"
                         opacity: 0.7
                         font.pixelSize: 12
-                        text: MockBridge.timeAgo(page.modelData.time) + (page.modelData.edited ? " · modifié" : "")
+                        text: new Date(page.modelData.time).toLocaleString(Qt.locale(), Locale.ShortFormat)
+                              + (page.modelData.edited ? " · modifié" : "")
                     }
                 }
             }
