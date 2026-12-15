@@ -13,6 +13,11 @@ Rectangle {
     property int selectedId: 0
     // Le profil affiché provient directement des utilisateurs enregistrés dans TModeler.
     readonly property var selectedUser: MessagingBridge.userById(selectedId)
+    readonly property var selectedPosts: {
+        if (!selectedUser) return []
+        var authorId = selectedUser.publicationAuthorId ?? selectedUser.id
+        return Publications.posts.filter(function (post) { return post.authorId === authorId })
+    }
 
     RowLayout {
         anchors.fill: parent

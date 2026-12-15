@@ -7,9 +7,8 @@
 
 int main(int argc, char *argv[])
 {
-    initTModeler();
-
     QGuiApplication app(argc, argv);
+    initTModeler();
     app.setWindowIcon(QIcon(":/ngoma.png"));
     QQuickStyle::setStyle("Basic");
 
