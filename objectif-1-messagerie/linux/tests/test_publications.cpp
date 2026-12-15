@@ -38,6 +38,42 @@ private slots:
         QVERIFY(bridge.posts().isEmpty());
     }
 
+    void publicationCrudWithStoredAuthor()
+    {
+        Utilisateur author;
+        author.identifier = "jude@example.test";
+        author.name = "Jude";
+        QVERIFY(author.create() > 0);
+        const int authorId = author.key().get();
+
+        PublicationsBridge bridge;
+        bridge.setCurrentUserId(authorId);
+        QVERIFY(!bridge.publish("   ", {}));
+        QVERIFY(bridge.publish("  Nairobi  ", {}));
+        QCOMPARE(bridge.posts().size(), 1);
+        const auto post = bridge.posts().first().toMap();
+        const int id = post.value("id").toInt();
+        QCOMPARE(post.value("authorId").toInt(), authorId);
+        QCOMPARE(post.value("authorName").toString(), QStringLiteral("Jude"));
+        QCOMPARE(post.value("caption").toString(), QStringLiteral("Nairobi"));
+        QVERIFY(!bridge.editPost(id, "  "));
+        QVERIFY(bridge.editPost(id, "L'équipe Nairobi"));
+
+        PublicationsBridge reader;
+        reader.setCurrentUserId(authorId);
+        QCOMPARE(reader.posts().size(), 1);
+        const auto updated = reader.posts().first().toMap();
+        QCOMPARE(updated.value("id").toInt(), id);
+        QCOMPARE(updated.value("caption").toString(), QStringLiteral("L'équipe Nairobi"));
+        QVERIFY(updated.value("edited").toBool());
+        QVERIFY(reader.removePost(id));
+        QVERIFY(reader.posts().isEmpty());
+        QVERIFY(!bridge.editPost(id, "Publication supprimée"));
+        QVERIFY(!bridge.addComment(id, "Trop tard", 0));
+        QVERIFY(!bridge.removePost(id));
+        QVERIFY(Publication::tms.all().empty());
+    }
+
     void authorPermissionsAndReplies()
     {
         PublicationsBridge bridge;
