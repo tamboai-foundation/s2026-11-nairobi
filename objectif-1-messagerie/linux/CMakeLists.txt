@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.5...3.15)
 
 project(NGoma VERSION 0.1 LANGUAGES CXX)
 

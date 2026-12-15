@@ -1,16 +1,18 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import models 1.0
 
 // Gestion des utilisateurs (M1 SI, module 1) : voir les utilisateurs, rechercher, ouvrir un profil, écrire à quelqu'un.
 Rectangle {
     id: people
     color: Theme.bg
-    signal write(string name)
+    signal write(int id, string name)
 
     property string query: ""
     property int selectedId: 0
-    readonly property var selectedUser: { MockBridge.user; return MockBridge.userById(selectedId) }
+    // Le profil affiché provient directement des utilisateurs enregistrés dans TModeler.
+    readonly property var selectedUser: MessagingBridge.userById(selectedId)
 
     RowLayout {
         anchors.fill: parent
@@ -46,7 +48,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    model: MockBridge.users(people.query)
+                    model: MessagingBridge.users(people.query)
                     delegate: Rectangle {
                         required property var modelData
                         width: list.width
@@ -65,7 +67,7 @@ Rectangle {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     font.bold: true
-                                    text: modelData.name + (modelData.id === MockBridge.me ? " (vous)" : "")
+                                    text: modelData.name + (MessagingBridge.isMine(modelData.id) ? " (vous)" : "")
                                 }
                                 Label {
                                     Layout.fillWidth: true
@@ -123,11 +125,12 @@ Rectangle {
                         }
                         Button {
                             Layout.alignment: Qt.AlignHCenter
-                            visible: !!people.selectedUser && people.selectedUser.id !== MockBridge.me
+                            visible: !!people.selectedUser && !MessagingBridge.isMine(people.selectedUser.id)
                             text: "Écrire un message"
                             palette.button: Theme.brand
                             palette.buttonText: "white"
-                            onClicked: people.write(people.selectedUser.name)
+                            // Passe l'identifiant TModeler pour créer ou retrouver la conversation avec cette personne.
+                            onClicked: people.write(people.selectedUser.id, people.selectedUser.name)
                         }
                     }
                 }

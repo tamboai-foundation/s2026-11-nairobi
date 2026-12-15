@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import models 1.0
 
 Rectangle {
     id: page
@@ -43,10 +44,12 @@ Rectangle {
                 text: page.registering ? "S'inscrire" : "Se connecter"
                 contentItem: Label { text: submit.text; color: "white"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 background: Rectangle { radius: 12; color: submit.down ? Theme.brandDark : Theme.brand }
+                // Authentifie ou crée l'utilisateur via le pont TModeler avant d'ouvrir l'application.
                 onClicked: {
-                    if (page.registering) MockBridge.register(nameField.text, idField.text, pwdField.text)
-                    else MockBridge.login(idField.text, pwdField.text)
-                    page.done()
+                    var user = page.registering
+                        ? MessagingBridge.registerUser(nameField.text, idField.text)
+                        : MessagingBridge.login(idField.text)
+                    if (user.id) page.done()
                 }
             }
             Button {

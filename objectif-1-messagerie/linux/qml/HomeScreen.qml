@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import models 1.0
 
 Rectangle {
     id: home
@@ -10,13 +11,16 @@ Rectangle {
     property int selectedId: 0
     // « Écrire un message » depuis l'écran Personnes : ouvre la conversation de cette personne (la crée si besoin).
     property string openChatWith: ""
+    // Identifiants du participant sélectionné depuis l'écran Personnes.
+    property int openChatWithId: 0
     signal chatOpened()
+    // Recherche une conversation existante ou crée une nouvelle conversation avec le participant sélectionné.
     onOpenChatWithChanged: {
         if (openChatWith === "") return
         var found = null
-        for (var i = 0; i < MockBridge.conversations.length; i++)
-            if (MockBridge.conversations[i].title === openChatWith) found = MockBridge.conversations[i]
-        selectedId = found ? found.id : MockBridge.createConversation(openChatWith)
+        for (var i = 0; i < MessagingBridge.conversations.length; i++)
+            if (MessagingBridge.conversations[i].title === openChatWith) found = MessagingBridge.conversations[i]
+        selectedId = found ? found.id : MessagingBridge.createConversation(openChatWith, openChatWithId)
         chatOpened()
     }
     property string filter: "Toutes"
@@ -24,7 +28,7 @@ Rectangle {
     readonly property var filters: ["Toutes", "Non lues", "Épinglées", "Archivées"]
 
     function shown() {
-        var list = MockBridge.conversations.filter(function (c) {
+        var list = MessagingBridge.conversations.filter(function (c) {
             if (home.filter === "Archivées") return c.archived
             if (c.archived) return false
             if (home.filter === "Non lues") return c.unread > 0
@@ -38,8 +42,8 @@ Rectangle {
     }
 
     function conversation(id) {
-        for (var i = 0; i < MockBridge.conversations.length; i++)
-            if (MockBridge.conversations[i].id === id) return MockBridge.conversations[i]
+        for (var i = 0; i < MessagingBridge.conversations.length; i++)
+            if (MessagingBridge.conversations[i].id === id) return MessagingBridge.conversations[i]
         return null
     }
 
@@ -62,7 +66,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.margins: 16
                     spacing: 10
-                    Avatar { name: MockBridge.user ? MockBridge.user.name : "?"; size: 36 }
+                    Avatar { name: MessagingBridge.currentUser().name || "?"; size: 36 }
                     Label { text: "Messages"; font.pixelSize: 20; font.bold: true; Layout.fillWidth: true }
                     Button { flat: true; text: "+ Nouveau"; palette.buttonText: Theme.brand; onClicked: newDialog.open() }
                     Button { flat: true; text: "Quitter"; onClicked: home.logout() }
@@ -108,7 +112,8 @@ Rectangle {
                         height: 70
                         color: modelData.id === home.selectedId ? Theme.brand50 : "transparent"
 
-                        readonly property var last: MockBridge.lastMessage(modelData.id)
+                        // Dernier message réel affiché dans l'aperçu de chaque conversation.
+                    readonly property var last: MessagingBridge.lastMessage(modelData.id)
 
                         RowLayout {
                             anchors.fill: parent
@@ -146,7 +151,7 @@ Rectangle {
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.hairline }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: { home.selectedId = row.modelData.id; MockBridge.markRead(row.modelData.id) }
+                            onClicked: { home.selectedId = row.modelData.id }
                         }
                     }
                 }
@@ -182,7 +187,7 @@ Rectangle {
         standardButtons: Dialog.Ok | Dialog.Cancel
         TextField { id: newTitle; placeholderText: "Nom"; width: 280 }
         onAccepted: {
-            if (newTitle.text.trim().length) home.selectedId = MockBridge.createConversation(newTitle.text.trim())
+            if (newTitle.text.trim().length) home.selectedId = MessagingBridge.createConversation(newTitle.text.trim())
             newTitle.text = ""
         }
     }
