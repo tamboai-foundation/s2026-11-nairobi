@@ -7,6 +7,7 @@ import QtQuick.Layouts
 Item {
     id: line
     property var comment
+    property string replyToName: ""
     property var panelRef
     property var input
     implicitHeight: content.implicitHeight
@@ -24,7 +25,8 @@ Item {
                 font.pixelSize: 13
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                text: line.comment.authorName + "  ·  " + MockBridge.timeAgo(line.comment.time) + (line.comment.edited ? " · modifié" : "")
+                text: line.comment.authorName + (line.replyToName ? " → " + line.replyToName : "")
+                      + "  ·  " + MockBridge.timeAgo(line.comment.time) + (line.comment.edited ? " · modifié" : "")
             }
             Label {
                 Layout.fillWidth: true
