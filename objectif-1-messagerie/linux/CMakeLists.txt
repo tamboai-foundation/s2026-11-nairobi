@@ -98,12 +98,13 @@ if(BUILD_TESTING)
     add_executable(test_publications
         tests/test_publications.cpp
         src/models.cpp
+        src/viewmodels.hpp
         src/publicationsbridge.cpp
         src/publicationsbridge.h
     )
     target_include_directories(test_publications PRIVATE src)
     target_link_libraries(test_publications PRIVATE
-        Qt6::Test Qt6::Qml TModeler nlohmann_json::nlohmann_json
+        Qt6::Test Qt6::Qml TModeler TModelerQtAdapter nlohmann_json::nlohmann_json
     )
     add_test(NAME publications COMMAND test_publications)
 endif()
