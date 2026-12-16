@@ -2,8 +2,11 @@
 #include "viewmodels.hpp"
 
 #include <QDateTime>
+#include <QString>
+#include <QChar>
 #include <QDir>
 #include <QStandardPaths>
+#include <any>
 #include <chrono>
 #include <string>
 #include <vector>
@@ -19,6 +22,21 @@ TM_MANAGER(Reaction)
 // Helpers : conversion des modèles TModeler vers des données utilisables directement par QML.
 namespace
 {
+    // Lit un champ texte sans exception quand la valeur est vide (std::any vide).
+    QString safeText(const BaseField &field)
+    {
+        const auto value = field.getValue();
+        const auto *text = std::any_cast<std::string>(&value);
+        return text ? QString::fromStdString(*text) : QString{};
+    }
+
+    std::string sqliteText(QString text)
+    {
+        text.replace(QLatin1Char('\''), QStringLiteral("''"));
+        text.replace(QChar::Null, QChar::ReplacementCharacter);
+        return text.toStdString();
+    }
+
     qint64 timeMs(const TimeField &field)
     {
         const auto time = field.time();
@@ -31,9 +49,9 @@ namespace
     {
         QVariantMap map;
         map["id"] = user.key().get();
-        map["name"] = QString::fromStdString(user.name.get());
-        map["identifier"] = QString::fromStdString(user.identifier.get());
-        map["bio"] = QString::fromStdString(user.bio.get());
+        map["name"] = safeText(user.name);
+        map["identifier"] = safeText(user.identifier);
+        map["bio"] = safeText(user.bio);
         map["joinedAt"] = timeMs(user.joinedAt);
         return map;
     }
@@ -42,7 +60,7 @@ namespace
     {
         QVariantMap map;
         map["id"] = conversation.key().get();
-        map["title"] = QString::fromStdString(conversation.title.get());
+        map["title"] = safeText(conversation.title);
         map["pinned"] = conversation.pinned.get();
         map["muted"] = conversation.muted.get();
         map["archived"] = conversation.archived.get();
@@ -57,8 +75,11 @@ namespace
         map["id"] = message.key().get();
         map["conversationId"] = message.conversation.ref();
         map["authorId"] = message.author.ref();
-        map["text"] = QString::fromStdString(message.text.get());
-        map["replyToId"] = message.replyTo.ref();
+        map["text"] = safeText(message.text);
+        const auto replyToValue = message.replyTo.getValue();
+        map["replyToId"] = replyToValue.has_value()
+            ? message.replyTo.ref()
+            : 0;
         map["time"] = timeMs(message.sentAt);
         map["edited"] = message.edited.get();
         map["deleted"] = message.deleted.get();
@@ -139,7 +160,7 @@ void MessagingBridge::ensureSeedData()
     Message welcome;
     welcome.conversation = team;
     welcome.author = kofi;
-    welcome.text = "Bienvenue dans l'équipe NGoma.";
+    welcome.text = sqliteText(QStringLiteral("Bienvenue dans l'équipe NGoma."));
     welcome.sentAt = std::chrono::system_clock::now();
     welcome.edited = false;
     welcome.deleted = false;
@@ -254,8 +275,8 @@ QVariantList MessagingBridge::users(const QString &query) const
     {
         if (user.deleted.get())
             continue;
-        const QString name = QString::fromStdString(user.name.get());
-        const QString bio = QString::fromStdString(user.bio.get());
+        const QString name = safeText(user.name);
+        const QString bio = safeText(user.bio);
         if (!normalized.isEmpty() && !name.toLower().contains(normalized) && !bio.toLower().contains(normalized))
             continue;
         result.append(userMap(user));
@@ -282,18 +303,19 @@ int MessagingBridge::createConversation(const QString &title, int participantId)
         return 0;
 
     Utilisateur current = Utilisateur::tms.get(m_currentUserId);
+    Utilisateur invitedParticipant;
     std::vector<Utilisateur *> participants;
     participants.push_back(&current);
 
     if (participantId)
     {
-        Utilisateur participant = Utilisateur::tms.get(participantId);
-        if (!participant.empty())
-            participants.push_back(&participant);
+        invitedParticipant = Utilisateur::tms.get(participantId);
+        if (!invitedParticipant.empty())
+            participants.push_back(&invitedParticipant);
     }
 
     Conversation conversation;
-    conversation.title = title.trimmed().toStdString();
+    conversation.title = sqliteText(title.trimmed());
     conversation.participants = participants;
     conversation.pinned = false;
     conversation.muted = false;
@@ -392,18 +414,35 @@ bool MessagingBridge::send(int conversationId, const QString &text, int replyToI
     if (conversation.empty() || author.empty())
         return false;
 
+    const QVariantList conversationMembers = participants(conversationId);
+    bool isParticipant = false;
+    for (const QVariant &member : conversationMembers)
+    {
+        if (member.toMap().value("id").toInt() == m_currentUserId)
+        {
+            isParticipant = true;
+            break;
+        }
+    }
+    if (!isParticipant)
+        return false;
+
     Message message;
     message.conversation = conversation;
     message.author = author;
-    message.text = text.trimmed().toStdString();
+    message.text = sqliteText(text.trimmed());
     message.sentAt = std::chrono::system_clock::now();
     message.edited = false;
     message.deleted = false;
     if (replyToId)
     {
         Message reply = Message::tms.get(replyToId);
-        if (!reply.empty() && reply.conversation.ref() == conversationId)
-            message.replyTo = reply;
+        if (reply.empty()
+            || reply.conversation.ref() != conversationId
+            || reply.deleted.get())
+            return false;
+
+        message.replyTo = reply;
     }
     if (!message.create())
         return false;
@@ -425,7 +464,7 @@ bool MessagingBridge::edit(int messageId, const QString &text)
     if (message.empty() || message.deleted.get() || message.author.ref() != m_currentUserId)
         return false;
 
-    message.text = text.trimmed().toStdString();
+    message.text = sqliteText(text.trimmed());
     message.edited = true;
     if (!message.save())
         return false;

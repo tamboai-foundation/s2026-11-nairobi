@@ -4,6 +4,7 @@
 
 #include "models.h"
 #include "publicationsbridge.h"
+#include "viewmodels.hpp"
 
 class TestPublications : public QObject
 {
@@ -154,6 +155,100 @@ private slots:
         QVERIFY(bridge.removePost(postId));
         QVERIFY(bridge.comments().isEmpty());
         QVERIFY(MentionJaime::tms.all().empty());
+    }
+    // ---- F1-16 : réponses aux messages ----
+
+    void replyKeepsLinkToOriginalMessage()
+    {
+        MessagingBridge bridge;
+        const int awa = bridge.login("test-awa").value("id").toInt();
+        const int kofi = bridge.login("test-kofi").value("id").toInt();
+        QVERIFY(awa > 0 && kofi > 0 && awa != kofi);
+
+        bridge.login("test-awa");
+        const int conv = bridge.createConversation("Test réponses", kofi);
+        QVERIFY(conv > 0);
+        QVERIFY(bridge.send(conv, "Bonjour", 0));
+        const int original = bridge.messagesOf(conv).last().toMap().value("id").toInt();
+
+        bridge.login("test-kofi");
+        QVERIFY(bridge.send(conv, "Salut Awa", original));
+        const auto reply = bridge.messagesOf(conv).last().toMap();
+        QCOMPARE(reply.value("replyToId").toInt(), original);
+        QCOMPARE(reply.value("authorId").toInt(), kofi);
+        QCOMPARE(reply.value("text").toString(), QStringLiteral("Salut Awa"));
+    }
+
+    void invalidReplyIsRefused()
+    {
+        MessagingBridge bridge;
+        const int kofi = bridge.login("test-kofi").value("id").toInt();
+        bridge.login("test-awa");
+        const int convA = bridge.createConversation("Conversation A", kofi);
+        const int convB = bridge.createConversation("Conversation B", kofi);
+        QVERIFY(bridge.send(convB, "Dans B", 0));
+        const int inB = bridge.messagesOf(convB).last().toMap().value("id").toInt();
+
+        QVERIFY(!bridge.send(convA, "Autre conversation", inB));
+        QVERIFY(!bridge.send(convA, "Message inexistant", 999999));
+        QVERIFY(bridge.messagesOf(convA).isEmpty());
+    }
+
+    void deletedOriginalKeepsRepliesButCannotBeAnswered()
+    {
+        MessagingBridge bridge;
+        const int kofi = bridge.login("test-kofi").value("id").toInt();
+        bridge.login("test-awa");
+        const int conv = bridge.createConversation("Suppression", kofi);
+        QVERIFY(bridge.send(conv, "À supprimer", 0));
+        const int original = bridge.messagesOf(conv).last().toMap().value("id").toInt();
+
+        bridge.login("test-kofi");
+        QVERIFY(bridge.send(conv, "Réponse", original));
+
+        bridge.login("test-awa");
+        QVERIFY(bridge.remove(original));
+        const auto messages = bridge.messagesOf(conv);
+        QCOMPARE(messages.size(), 2);
+        QVERIFY(messages.first().toMap().value("deleted").toBool());
+        QCOMPARE(messages.last().toMap().value("replyToId").toInt(), original);
+        QVERIFY(!bridge.send(conv, "Trop tard", original));
+    }
+
+    void onlyParticipantsAndAuthorsCanAct()
+    {
+        MessagingBridge bridge;
+        const int kofi = bridge.login("test-kofi").value("id").toInt();
+        bridge.login("test-awa");
+        const int conv = bridge.createConversation("Privée", kofi);
+        QVERIFY(bridge.send(conv, "Secret", 0));
+        const int original = bridge.messagesOf(conv).last().toMap().value("id").toInt();
+
+        bridge.login("test-intrus");
+        QVERIFY(!bridge.send(conv, "Je m'incruste", original));
+        QVERIFY(!bridge.edit(original, "Piraté"));
+        QVERIFY(!bridge.remove(original));
+
+        bridge.login("test-kofi");
+        QVERIFY(!bridge.edit(original, "Pas mon message"));
+        QVERIFY(!bridge.remove(original));
+
+        bridge.login("test-awa");
+        QVERIFY(bridge.edit(original, "Modifié"));
+        const auto updated = bridge.messagesOf(conv).last().toMap();
+        QCOMPARE(updated.value("text").toString(), QStringLiteral("Modifié"));
+        QVERIFY(updated.value("edited").toBool());
+    }
+
+    void apostropheIsStoredAsTyped()
+    {
+        MessagingBridge bridge;
+        const int kofi = bridge.login("test-kofi").value("id").toInt();
+        bridge.login("test-awa");
+        const int conv = bridge.createConversation("Apostrophes", kofi);
+        QVERIFY(bridge.send(conv, "Tu peux m'envoyer l'équipe ?", 0));
+        QCOMPARE(bridge.messagesOf(conv).last().toMap().value("text").toString(),
+                 QStringLiteral("Tu peux m'envoyer l'équipe ?"));
     }
 };
 

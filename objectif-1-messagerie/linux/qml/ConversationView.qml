@@ -36,8 +36,15 @@ Rectangle {
     function submit() {
         var text = input.text.trim()
         if (!text.length) return
-        if (editing) MessagingBridge.edit(editing.id, text)
-        else MessagingBridge.send(conversationId, text, replyTo ? replyTo.id : 0)
+
+        var succeeded = false
+        if (editing)
+            succeeded = MessagingBridge.edit(editing.id, text)
+        else
+            succeeded = MessagingBridge.send(conversationId, text, replyTo ? replyTo.id : 0)
+
+        if (!succeeded) return
+
         input.text = ""
         editing = null
         replyTo = null
