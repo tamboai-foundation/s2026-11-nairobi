@@ -12,10 +12,14 @@ Rectangle {
     property string query: ""
     property int selectedId: 0
     // Le profil affiché provient directement des utilisateurs enregistrés dans TModeler.
-    readonly property var selectedUser: MessagingBridge.userById(selectedId)
+    readonly property var selectedUser: {
+        if (selectedId <= 0) return null
+        const user = MessagingBridge.userById(selectedId)
+        return user.id === selectedId ? user : null
+    }
     readonly property var selectedPosts: {
         if (!selectedUser) return []
-        var authorId = selectedUser.publicationAuthorId ?? selectedUser.id
+        const authorId = selectedUser.id
         return Publications.posts.filter(function (post) { return post.authorId === authorId })
     }
 
@@ -159,7 +163,7 @@ Rectangle {
                     orientation: ListView.Horizontal
                     spacing: 12
                     clip: true
-                    model: people.selectedUser ? MockBridge.userPosts(people.selectedUser.id) : []
+                    model: people.selectedPosts
                     delegate: PostMiniature { required property var modelData; post: modelData }
                 }
                 Item { Layout.fillHeight: true }
