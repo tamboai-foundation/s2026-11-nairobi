@@ -10,8 +10,8 @@ Rectangle {
 
     property bool saved: false
     readonly property var me: MockBridge.user
-    readonly property var myPosts: Publications.posts.filter(function (post) {
-        return post.authorId === Publications.currentUserId
+    readonly property var myPosts: Publications.posts.filter(function (p) {
+        return p.authorId === Publications.currentUserId
     })
 
     ScrollView {
@@ -109,7 +109,15 @@ Rectangle {
                     anchors.fill: parent
                     anchors.margins: 24
                     spacing: 10
-                    Button { Layout.fillWidth: true; Layout.preferredHeight: 44; text: "Se déconnecter"; onClicked: profile.logout() }
+                    Button {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 44
+                        text: "Se déconnecter"
+                        onClicked: {
+                            Publications.currentUserId = 0
+                            profile.logout()
+                        }
+                    }
                     Button {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 44
@@ -131,6 +139,10 @@ Rectangle {
         modal: true
         standardButtons: Dialog.Cancel | Dialog.Ok
         Label { text: "Cette action est définitive." }
-        onAccepted: { MockBridge.deleteAccount(); profile.logout() }
+        onAccepted: {
+            MockBridge.deleteAccount()
+            Publications.currentUserId = 0
+            profile.logout()
+        }
     }
 }

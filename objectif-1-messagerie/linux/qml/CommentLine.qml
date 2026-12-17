@@ -4,13 +4,21 @@ import QtQuick.Layouts
 
 // Une ligne de commentaire ou de réponse : aimer, répondre, modifier et supprimer les siens.
 // `panelRef` : panneau de commentaires (propriétés replyTo / editing) ; `input` : champ de saisie du panneau.
+//Affiche le compteur de likes du commentaire (`likeCount`), son état actif (`liked`) et appelle `Publications.toggleCommentLike`.
 Item {
     id: line
     property var comment
-    property string replyToName: ""
     property var panelRef
     property var input
     implicitHeight: content.implicitHeight
+
+    function timeAgo(ts) {
+        var diff = Math.max(0, Math.floor((Date.now() - ts) / 1000))
+        if (diff < 60) return "à l'instant"
+        if (diff < 3600) return Math.floor(diff / 60) + " min"
+        if (diff < 86400) return Math.floor(diff / 3600) + " h"
+        return Qt.formatDate(new Date(ts), "dd/MM/yyyy")
+    }
 
     RowLayout {
         id: content
@@ -24,10 +32,7 @@ Item {
                 Layout.fillWidth: true
                 font.pixelSize: 13
                 elide: Text.ElideRight
-                textFormat: Text.PlainText
-                text: line.comment.authorName + (line.replyToName ? " → " + line.replyToName : "")
-                      + "  ·  " + new Date(line.comment.time).toLocaleString(Qt.locale(), Locale.ShortFormat)
-                      + (line.comment.edited ? " · modifié" : "")
+                text: line.comment.authorName + "  ·  " + line.timeAgo(line.comment.time) + (line.comment.edited ? " · modifié" : "")
             }
             Label {
                 Layout.fillWidth: true
@@ -39,8 +44,7 @@ Item {
             Label {
                 Layout.fillWidth: true
                 visible: !line.comment.deleted
-                wrapMode: Text.Wrap
-                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
                 text: line.comment.text
             }
             Row {
