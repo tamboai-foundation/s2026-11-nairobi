@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import models 1.0
 
 // Mon profil (M1 SI, module 1) : modifier mon nom et ma description, voir mes vidéos, me déconnecter, supprimer mon compte.
 Rectangle {
@@ -9,7 +10,8 @@ Rectangle {
     signal logout()
 
     property bool saved: false
-    readonly property var me: MockBridge.user
+    property var me: MessagingBridge.currentUser()
+    property string formError: ""
     readonly property var myPosts: Publications.posts.filter(function (p) {
         return p.authorId === Publications.currentUserId
     })
@@ -66,10 +68,24 @@ Rectangle {
                         palette.button: Theme.brand
                         palette.buttonText: "white"
                         onClicked: {
-                            MockBridge.updateProfile(nameField.text, bioField.text)
+                            profile.saved = false
+                            profile.formError = ""
+                            const result = MessagingBridge.updateProfile(nameField.text, bioField.text)
+                            if (!result.success) {
+                                profile.formError = result.error
+                                return
+                            }
+                            profile.me = MessagingBridge.currentUser()
                             profile.saved = true
                             savedTimer.restart()
                         }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        visible: profile.formError !== ""
+                        text: profile.formError
+                        color: Theme.negative
+                        wrapMode: Text.WordWrap
                     }
                     Timer { id: savedTimer; interval: 1500; onTriggered: profile.saved = false }
                 }
@@ -140,7 +156,12 @@ Rectangle {
         standardButtons: Dialog.Cancel | Dialog.Ok
         Label { text: "Cette action est définitive." }
         onAccepted: {
-            MockBridge.deleteAccount()
+            profile.formError = ""
+            const result = MessagingBridge.deleteAccount()
+            if (!result.success) {
+                profile.formError = result.error
+                return
+            }
             Publications.currentUserId = 0
             profile.logout()
         }
