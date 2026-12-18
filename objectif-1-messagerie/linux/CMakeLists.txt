@@ -49,7 +49,6 @@ FetchContent_Declare(
     TModeler
     GIT_REPOSITORY https://github.com/eclipse-tmodeler/tmodeler-cpp.git
     GIT_TAG v1.0.0
-    PATCH_COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/TModelerReadMetadata.cmake"
 )
 FetchContent_MakeAvailable(TModeler)
 
