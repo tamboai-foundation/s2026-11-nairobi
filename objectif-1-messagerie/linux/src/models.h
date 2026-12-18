@@ -5,6 +5,9 @@
 
 #include <model/TModel.hpp>
 
+// TModeler C++ (Eclipse) : mêmes packages qu'en Kotlin (ai.tambo.tmodeler.*)
+using namespace ai::tambo::tmodeler;
+
 template<typename Model>
 class NgomaModel : public TModel<Model>
 {
