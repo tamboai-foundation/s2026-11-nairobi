@@ -61,6 +61,8 @@ public:
     Q_INVOKABLE QVariantMap restoreSession();
     Q_INVOKABLE void logout();
     Q_INVOKABLE QVariantMap currentUser() const;
+    Q_INVOKABLE QVariantMap updateProfile(const QString &name, const QString &bio);
+    Q_INVOKABLE QVariantMap deleteAccount();
 
     Q_INVOKABLE QVariantList users(const QString &query = QString()) const;
     Q_INVOKABLE QVariantMap userById(int id) const;

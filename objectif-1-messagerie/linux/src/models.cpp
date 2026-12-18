@@ -22,70 +22,70 @@ TM_MANAGER(Reaction)
 // Helpers : conversion des modèles TModeler vers des données utilisables directement par QML.
 namespace
 {
-    // Lit un champ texte sans exception quand la valeur est vide (std::any vide).
-    QString safeText(const BaseField &field)
-    {
-        const auto value = field.getValue();
-        const auto *text = std::any_cast<std::string>(&value);
-        return text ? QString::fromStdString(*text) : QString{};
-    }
+// Lit un champ texte sans exception quand la valeur est vide (std::any vide).
+QString safeText(const BaseField &field)
+{
+    const auto value = field.getValue();
+    const auto *text = std::any_cast<std::string>(&value);
+    return text ? QString::fromStdString(*text) : QString{};
+}
 
-    std::string sqliteText(QString text)
-    {
-        text.replace(QLatin1Char('\''), QStringLiteral("''"));
-        text.replace(QChar::Null, QChar::ReplacementCharacter);
-        return text.toStdString();
-    }
+std::string sqliteText(QString text)
+{
+    text.replace(QLatin1Char('\''), QStringLiteral("''"));
+    text.replace(QChar::Null, QChar::ReplacementCharacter);
+    return text.toStdString();
+}
 
-    qint64 timeMs(const TimeField &field)
-    {
-        const auto time = field.time();
-        return std::chrono::duration_cast<std::chrono::milliseconds>(
-                   time.time_since_epoch())
-            .count();
-    }
+qint64 timeMs(const TimeField &field)
+{
+    const auto time = field.time();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               time.time_since_epoch())
+        .count();
+}
 
-    QVariantMap userMap(Utilisateur &user)
-    {
-        QVariantMap map;
-        map["id"] = user.key().get();
-        map["name"] = safeText(user.name);
-        map["identifier"] = safeText(user.identifier);
-        map["bio"] = safeText(user.bio);
-        map["joinedAt"] = timeMs(user.joinedAt);
-        return map;
-    }
+QVariantMap userMap(Utilisateur &user)
+{
+    QVariantMap map;
+    map["id"] = user.key().get();
+    map["name"] = safeText(user.name);
+    map["identifier"] = safeText(user.identifier);
+    map["bio"] = safeText(user.bio);
+    map["joinedAt"] = timeMs(user.joinedAt);
+    return map;
+}
 
-    QVariantMap conversationMap(Conversation &conversation)
-    {
-        QVariantMap map;
-        map["id"] = conversation.key().get();
-        map["title"] = safeText(conversation.title);
-        map["pinned"] = conversation.pinned.get();
-        map["muted"] = conversation.muted.get();
-        map["archived"] = conversation.archived.get();
-        map["updatedAt"] = timeMs(conversation.updatedAt);
-        map["unread"] = 0;
-        return map;
-    }
+QVariantMap conversationMap(Conversation &conversation)
+{
+    QVariantMap map;
+    map["id"] = conversation.key().get();
+    map["title"] = safeText(conversation.title);
+    map["pinned"] = conversation.pinned.get();
+    map["muted"] = conversation.muted.get();
+    map["archived"] = conversation.archived.get();
+    map["updatedAt"] = timeMs(conversation.updatedAt);
+    map["unread"] = 0;
+    return map;
+}
 
-    QVariantMap messageMap(Message &message)
-    {
-        QVariantMap map;
-        map["id"] = message.key().get();
-        map["conversationId"] = message.conversation.ref();
-        map["authorId"] = message.author.ref();
-        map["text"] = safeText(message.text);
-        const auto replyToValue = message.replyTo.getValue();
-        map["replyToId"] = replyToValue.has_value()
-            ? message.replyTo.ref()
-            : 0;
-        map["time"] = timeMs(message.sentAt);
-        map["edited"] = message.edited.get();
-        map["deleted"] = message.deleted.get();
-        map["reactions"] = QVariantMap();
-        return map;
-    }
+QVariantMap messageMap(Message &message)
+{
+    QVariantMap map;
+    map["id"] = message.key().get();
+    map["conversationId"] = message.conversation.ref();
+    map["authorId"] = message.author.ref();
+    map["text"] = safeText(message.text);
+    const auto replyToValue = message.replyTo.getValue();
+    map["replyToId"] = replyToValue.has_value()
+                           ? message.replyTo.ref()
+                           : 0;
+    map["time"] = timeMs(message.sentAt);
+    map["edited"] = message.edited.get();
+    map["deleted"] = message.deleted.get();
+    map["reactions"] = QVariantMap();
+    return map;
+}
 }
 
 // Pont unique entre l'interface QML et les données persistantes TModeler.
@@ -194,56 +194,64 @@ QVariantList MessagingBridge::conversations() const
 // Authentification locale de démonstration ; remplacer par une API sécurisée en production.
 QVariantMap MessagingBridge::login(const QString &identifier)
 {
-    const std::string normalized = identifier.trimmed().toStdString();
+    logout();
+    const QString normalized = identifier.trimmed();
+    if (normalized.isEmpty() || normalized.contains(QChar::Null))
+        return {{"success", false}, {"error", QStringLiteral("Identifiant invalide.")}};
+
     for (Utilisateur &user : Utilisateur::tms.all())
     {
-        if (!user.deleted.get() && user.identifier.get() == normalized)
-        {
-            m_currentUserId = user.key().get();
-            emit conversationsChanged();
-            return userMap(user);
-        }
+        if (safeText(user.identifier) != normalized)
+            continue;
+        if (user.deleted.get())
+            return {{"success", false}, {"error", QStringLiteral("Ce compte a été supprimé.")}};
+        m_currentUserId = user.key().get();
+        emit conversationsChanged();
+        QVariantMap result = userMap(user);
+        result["success"] = true;
+        return result;
     }
-
-    Utilisateur user;
-    user.name = identifier.trimmed().isEmpty() ? "Utilisateur" : identifier.trimmed().toStdString();
-    user.identifier = normalized;
-    user.bio = "";
-    user.joinedAt = std::chrono::system_clock::now();
-    user.deleted = false;
-    if (!user.create())
-        return {};
-
-    m_currentUserId = user.key().get();
-    emit conversationsChanged();
-    return userMap(user);
+    return {{"success", false}, {"error", QStringLiteral("Compte introuvable. Veuillez vous inscrire.")}};
 }
 
-// Crée un utilisateur TModeler ou réutilise un identifiant déjà enregistré.
+// Crée un utilisateur TModeler après validation des informations.
 QVariantMap MessagingBridge::registerUser(const QString &name, const QString &identifier)
 {
+    const QString trimmedName = name.trimmed();
     const QString trimmedIdentifier = identifier.trimmed();
-    if (trimmedIdentifier.isEmpty())
-        return {};
 
-    for (Utilisateur &user : Utilisateur::tms.all())
+    if (trimmedName.isEmpty())
+        return {{"success", false}, {"error", QStringLiteral("Le nom est obligatoire.")}};
+
+    if (trimmedIdentifier.isEmpty())
+        return {{"success", false}, {"error", QStringLiteral("L'identifiant est obligatoire.")}};
+
+    if (trimmedName.contains(QChar::Null) || trimmedIdentifier.contains(QChar::Null))
+        return {{"success", false}, {"error", QStringLiteral("Les informations contiennent un caractère invalide.")}};
+
+    for (Utilisateur &existingUser : Utilisateur::tms.all())
     {
-        if (user.identifier.get() == trimmedIdentifier.toStdString())
-            return login(trimmedIdentifier);
+        if (safeText(existingUser.identifier) == trimmedIdentifier)
+            return {{"success", false}, {"error", QStringLiteral("Cet identifiant est déjà utilisé.")}};
     }
 
     Utilisateur user;
-    user.name = name.trimmed().isEmpty() ? "Utilisateur" : name.trimmed().toStdString();
-    user.identifier = trimmedIdentifier.toStdString();
+    user.name = sqliteText(trimmedName);
+    user.identifier = sqliteText(trimmedIdentifier);
     user.bio = "";
     user.joinedAt = std::chrono::system_clock::now();
     user.deleted = false;
-    if (!user.create())
-        return {};
+
+    if (user.create() <= 0)
+        return {{"success", false}, {"error", QStringLiteral("Impossible de créer le compte.")}};
 
     m_currentUserId = user.key().get();
     emit conversationsChanged();
-    return userMap(user);
+
+    QVariantMap result = userMap(user);
+    result["success"] = true;
+    result["error"] = QString();
+    return result;
 }
 
 QVariantMap MessagingBridge::restoreSession()
@@ -264,7 +272,43 @@ QVariantMap MessagingBridge::currentUser() const
     if (!m_currentUserId)
         return {};
     Utilisateur user = Utilisateur::tms.get(m_currentUserId);
-    return user.empty() ? QVariantMap() : userMap(user);
+    return (user.empty() || user.deleted.get()) ? QVariantMap() : userMap(user);
+}
+
+// Modifie uniquement le profil de l'utilisateur courant.
+QVariantMap MessagingBridge::updateProfile(const QString &name, const QString &bio)
+{
+    if (!m_currentUserId)
+        return {{"success", false}, {"error", QStringLiteral("Aucune session utilisateur active.")}};
+    Utilisateur user = Utilisateur::tms.get(m_currentUserId);
+    if (user.empty() || user.deleted.get())
+        return {{"success", false}, {"error", QStringLiteral("Compte indisponible.")}};
+    if (name.trimmed().isEmpty())
+        return {{"success", false}, {"error", QStringLiteral("Le nom est obligatoire.")}};
+    if (name.contains(QChar::Null) || bio.contains(QChar::Null))
+        return {{"success", false}, {"error", QStringLiteral("Caractère invalide.")}};
+    user.name = sqliteText(name.trimmed());
+    user.bio = sqliteText(bio.trimmed());
+    if (!user.save())
+        return {{"success", false}, {"error", QStringLiteral("Impossible d'enregistrer le profil.")}};
+    QVariantMap result = userMap(user);
+    result["success"] = true;
+    return result;
+}
+
+// Suppression logique : conserve les relations existantes.
+QVariantMap MessagingBridge::deleteAccount()
+{
+    if (!m_currentUserId)
+        return {{"success", false}, {"error", QStringLiteral("Aucune session utilisateur active.")}};
+    Utilisateur user = Utilisateur::tms.get(m_currentUserId);
+    if (user.empty() || user.deleted.get())
+        return {{"success", false}, {"error", QStringLiteral("Compte indisponible.")}};
+    user.deleted = true;
+    if (!user.save())
+        return {{"success", false}, {"error", QStringLiteral("Impossible de supprimer le compte.")}};
+    logout();
+    return {{"success", true}};
 }
 
 QVariantList MessagingBridge::users(const QString &query) const
@@ -287,7 +331,7 @@ QVariantList MessagingBridge::users(const QString &query) const
 QVariantMap MessagingBridge::userById(int id) const
 {
     Utilisateur user = Utilisateur::tms.get(id);
-    return user.empty() ? QVariantMap() : userMap(user);
+    return (user.empty() || user.deleted.get()) ? QVariantMap() : userMap(user);
 }
 
 QString MessagingBridge::authorName(int id) const

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import models 1.0
 
 Rectangle {
     id: page
@@ -8,6 +9,7 @@ Rectangle {
     signal done()
 
     property bool registering: false
+    property string formError: ""
 
     Rectangle {
         anchors.centerIn: parent
@@ -37,8 +39,8 @@ Rectangle {
             }
 
             Label {
-                visible: Publications.error !== ""
-                text: Publications.error
+                visible: page.formError !== ""
+                text: page.formError
                 color: Theme.negative
                 font.pixelSize: 12
                 wrapMode: Text.WordWrap
@@ -53,16 +55,23 @@ Rectangle {
                 contentItem: Label { text: submit.text; color: "white"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 background: Rectangle { radius: 12; color: submit.down ? Theme.brandDark : Theme.brand }
                 onClicked: {
-                    if (page.registering) MockBridge.register(nameField.text, idField.text, pwdField.text)
-                    else MockBridge.login(idField.text, pwdField.text)
-
-                    var displayName = page.registering && nameField.text.trim() !== ""
-                        ? nameField.text.trim()
-                        : idField.text.trim()
-
-                    if (Publications.openDemoSession(idField.text, displayName) > 0) {
-                        page.done()
+                    page.formError = ""
+                    const identifier = idField.text.trim()
+                    if (identifier === "") {
+                        page.formError = "L'identifiant est obligatoire."
+                        return
                     }
+                    const result = page.registering
+                        ? MessagingBridge.registerUser(nameField.text, identifier)
+                        : MessagingBridge.login(identifier)
+                    if (!result || result.success !== true || !result.id) {
+                        page.formError = result && result.error
+                            ? result.error : "Impossible d'ouvrir la session."
+                        return
+                    }
+                    Publications.clearError()
+                    Publications.currentUserId = result.id
+                    page.done()
                 }
             }
             Button {
@@ -70,9 +79,12 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 text: page.registering ? "J'ai déjà un compte" : "Créer un compte"
                 palette.buttonText: Theme.brand
-                onClicked: page.registering = !page.registering
+                onClicked: {
+                    page.formError = ""
+                    page.registering = !page.registering
+                }
             }
-            Label { text: "Mode démo : tout identifiant est accepté."; color: Theme.grey; font.pixelSize: 12 }
+            Label { text: "Mode démo : mot de passe non vérifié."; color: Theme.grey; font.pixelSize: 12 }
         }
     }
 }
