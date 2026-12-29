@@ -1,4 +1,4 @@
-"""Tests de la protection bijective."""
+"""Tests de la protection par échange de paires."""
 
 import unittest
 
@@ -7,44 +7,31 @@ from Proteger import proteger
 
 class ProtegerTest(unittest.TestCase):
 
-    def test_decale_majuscules_et_minuscules_en_conservant_la_casse(self):
-        self.assertEqual(proteger("AbZz", 1), "BcAa")
+    def test_echange_les_paires_de_lettres(self):
+        self.assertEqual(proteger("ABCDEF"), "BADCFE")
+
+    def test_conserve_la_casse(self):
+        self.assertEqual(proteger("AbZz"), "BaYy")
 
     def test_conserve_les_caracteres_hors_alphabet(self):
         texte = "Bonjour 123 ! éà ç €\n"
-        self.assertEqual(proteger(texte, 0), texte)
+        resultat = "Apmipvq 123 ! éà ç €\n"
 
-    def test_une_cle_textuelle_est_deterministe(self):
-        self.assertEqual(proteger("ABC", "CLE"), "CMG")
-        self.assertEqual(proteger("A", "B"), "B")
+        self.assertEqual(proteger(texte), resultat)
 
-    def test_les_caracteres_hors_alphabet_ne_consomme_pas_la_cle(self):
-        self.assertEqual(proteger("A é B", "BC"), "B é D")
-
-    def test_une_cle_entiere_negative_est_acceptee(self):
-        self.assertEqual(proteger("A", -1), "Z")
-
-    def test_toutes_les_lettres_protegees_sont_distinctes(self):
+    def test_protege_les_26_lettres(self):
         alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        protege = proteger(alphabet, 7)
-        self.assertEqual(len(set(protege)), 26)
-        self.assertEqual(set(protege), set(alphabet))
+        resultat = proteger(alphabet)
 
-    def test_une_cle_vide_est_refusee(self):
-        with self.assertRaises(ValueError):
-            proteger("texte", "")
+        self.assertEqual(resultat, "BADCFEHGJILKNMPORQTSVUXWZY")
+        self.assertEqual(len(set(resultat)), 26)
 
-    def test_une_cle_textuelle_hors_alphabet_est_refusee(self):
-        with self.assertRaises(ValueError):
-            proteger("texte", "clé")
+    def test_accepte_un_texte_vide(self):
+        self.assertEqual(proteger(""), "")
 
-    def test_les_types_invalides_sont_refuses(self):
+    def test_refuse_un_type_invalide(self):
         with self.assertRaises(TypeError):
-            proteger(123, 1)
-        with self.assertRaises(TypeError):
-            proteger("texte", None)
-        with self.assertRaises(TypeError):
-            proteger("texte", True)
+            proteger(123)
 
 
 if __name__ == "__main__":
