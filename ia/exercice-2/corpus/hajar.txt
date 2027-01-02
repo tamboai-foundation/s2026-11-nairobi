@@ -1,0 +1,50 @@
+1. Ça va très bien merci et toi ?
+2. Oui ça va hamdoulilah.
+3. Ça va plutôt bien aujourd'hui.
+4. Un peu fatiguée mais ça va.
+5. Je vais bien merci beaucoup.
+6. Pas mal, et de ton côté ?
+7. Tout va bien pour le moment.
+8. Ça va super bien aujourd'hui.
+9. Un peu occupée avec le travail.
+10. Ça peut aller, merci.
+11. Je suis en forme aujourd'hui.
+12. Ça va doucement mais sûrement.
+13. Un peu stressée mais tout va bien.
+14. Très bien, j'espère que toi aussi.
+15. Ça va merci, quoi de neuf ?
+16. Je suis un peu fatiguée aujourd'hui.
+17. Tout va bien hamdoulilah.
+18. Ça va, je travaille actuellement.
+19. Pas trop mal, merci.
+20. Je vais bien et toi ?
+21. Aujourd'hui ça va beaucoup mieux.
+22. Un peu débordée par les tâches.
+23. Ça va bien pour le moment.
+24. Je suis contente, tout va bien.
+25. Ça va merci pour ton message.
+26. Un peu malade mais ça va.
+27. Je me repose un peu aujourd'hui.
+28. Très bien, et toi comment vas-tu ?
+29. Ça va tranquille.
+30. Je suis motivée pour travailler.
+31. Ça va, j'ai beaucoup de choses à faire.
+32. Un peu fatiguée après cette journée.
+33. Tout va bien de mon côté.
+34. Ça va bien, merci pour demander.
+35. Je vais très bien aujourd'hui.
+36. Ça va, je viens de terminer mon travail.
+37. Pas vraiment, j'ai eu une journée difficile.
+38. Ça va mieux maintenant.
+39. Je suis un peu occupée en ce moment.
+40. Ça va hamdoulilah, merci.
+41. Je profite d'un petit moment de repos.
+42. Ça va bien, rien de spécial.
+43. Aujourd'hui je suis de bonne humeur.
+44. Un peu stressée par les délais.
+45. Ça va, je fais de mon mieux.
+46. Je suis tranquille aujourd'hui.
+47. Ça va très bien, merci de demander.
+48. J'ai beaucoup travaillé aujourd'hui.
+49. Tout va bien, on continue !
+50. Ça va, j'espère que ta journée se passe bien.
